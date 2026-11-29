@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Smart Pothole Detector</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: #06152b;
+            font-family: Arial, sans-serif;
+            color: #ffffff;
+        }
+
+        .login-box {
+            width: min(100%, 420px);
+            padding: 38px;
+            background: #102d52;
+            border: 1px solid #24518a;
+            border-radius: 16px;
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-icon {
+            width: 58px;
+            height: 58px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 22px;
+            border-radius: 14px;
+            background: #17477e;
+            font-size: 27px;
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 27px;
+        }
+
+        .subtitle {
+            color: #b8d4f5;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin: 16px 0 8px;
+            color: #d9eaff;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #38669b;
+            border-radius: 8px;
+            background: #081e3a;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #55aaff;
+            box-shadow: 0 0 0 3px rgba(85, 170, 255, 0.15);
+        }
+
+        input::placeholder {
+            color: #91aac8;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #2588e8;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #1472ce;
+        }
+
+        .error {
+            padding: 11px;
+            border: 1px solid #a64b66;
+            border-radius: 7px;
+            background: #51243d;
+            color: #ffd4df;
+            font-size: 14px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #8fc8ff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            color: white;
+        }
+
+        .footer {
+            margin-top: 28px;
+            padding-top: 18px;
+            border-top: 1px solid #28517e;
+            color: #91aac8;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-box">
+
+        <div class="login-icon">🔐</div>
+
+        <h2>Admin Login</h2>
+
+        <p class="subtitle">SMART POTHOLE DETECTOR SYSTEM</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="error">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter admin username"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button type="submit">Sign In →</button>
+
+        </form>
+
+        <a class="back-link" href="/">← Back to Home</a>
+
+        <div class="footer">
+            Secure Administration Portal
+            <br>
+            SMART POTHOLE DETECTOR SYSTEM
+        </div>
+
+    </div>
+</body>
+</html>
