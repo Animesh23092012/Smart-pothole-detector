@@ -1,0 +1,769 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SMART POTHOLE DETECTOR SYSTEM | Road Monitoring</title>
+
+    <meta name="description" content="A student science and innovation project exploring ultrasonic road monitoring and GPS-based pothole mapping.">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        :root {
+            --page: #06152b;
+            --navy: #041126;
+            --panel: #102d52;
+            --panel-light: #17477e;
+            --blue: #2588e8;
+            --light-blue: #70baff;
+            --text: #ffffff;
+            --muted: #a9c5e5;
+            --line: #24518a;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            background: var(--page) !important;
+            color: var(--text) !important;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        /* NAVIGATION */
+
+        .navbar {
+            position: relative;
+            z-index: 10;
+            min-height: 75px;
+            padding: 15px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            background: var(--navy) !important;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .logo {
+            color: #ffffff !important;
+            text-decoration: none;
+            white-space: nowrap;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: .5px;
+        }
+
+        .navbar nav {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 25px;
+        }
+
+        .navbar nav a {
+            color: #dcecff !important;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: color .2s ease;
+        }
+
+        .navbar nav a:hover {
+            color: var(--light-blue) !important;
+        }
+
+        /* HERO SECTION */
+
+        .hero {
+            min-height: 610px;
+            padding: 85px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 55px;
+            background:
+                radial-gradient(ellipse at 85% 20%, #123b69 0%, transparent 45%),
+                var(--page) !important;
+        }
+
+        .hero-content {
+            flex: 1.2;
+            min-width: 0;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 9px 13px;
+            margin-bottom: 20px;
+            border: 1px solid #28629c;
+            border-radius: 4px;
+            background: #102d52;
+            color: var(--light-blue) !important;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+        }
+
+        .hero h1 {
+            max-width: 700px;
+            margin: 0 0 22px;
+            color: #ffffff !important;
+            font-size: clamp(38px, 5vw, 65px);
+            line-height: 1.12;
+            letter-spacing: -1.5px;
+        }
+
+        .hero h1 span {
+            display: block;
+            color: var(--light-blue) !important;
+        }
+
+        .hero-content > p {
+            max-width: 600px;
+            margin: 0 0 14px;
+            color: var(--muted) !important;
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        .hero-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 13px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            transition: .2s ease;
+        }
+
+        .btn.primary {
+            background: var(--blue) !important;
+            border: 1px solid var(--blue);
+            color: #ffffff !important;
+        }
+
+        .btn.primary:hover {
+            background: #1472ce !important;
+            transform: translateY(-2px);
+        }
+
+        .btn.secondary {
+            background: transparent !important;
+            border: 1px solid #4776a9;
+            color: #dcecff !important;
+        }
+
+        .btn.secondary:hover {
+            background: #102d52 !important;
+        }
+
+        .hero-visual {
+            flex: .9;
+            min-width: 0;
+            max-width: 520px;
+            position: relative;
+        }
+
+        .hero-visual img {
+            display: block;
+            width: 100%;
+            height: 340px;
+            object-fit: cover;
+            border: 1px solid #386ba5;
+            border-radius: 7px 7px 0 0;
+        }
+
+        .visual-caption {
+            padding: 14px 16px;
+            background: #102d52 !important;
+            color: #c5d9f0 !important;
+            font-size: 11px;
+            line-height: 1.6;
+            border: 1px solid var(--line);
+            border-top: 0;
+            border-left: 3px solid var(--light-blue);
+        }
+
+        /* COMMON SECTIONS */
+
+        .about,
+        .features {
+            padding: 85px 7%;
+            background: var(--page) !important;
+            color: var(--text) !important;
+        }
+
+        .about {
+            border-top: 1px solid rgba(36,81,138,.5);
+        }
+
+        .section-label {
+            color: var(--light-blue) !important;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 13px;
+        }
+
+        .about h2,
+        .features h2 {
+            max-width: 850px;
+            margin: 0 0 25px;
+            color: #ffffff !important;
+            font-size: clamp(26px, 3vw, 36px);
+            line-height: 1.3;
+        }
+
+        .project-intro {
+            max-width: 780px;
+            margin: 0;
+        }
+
+        .project-intro p {
+            color: var(--muted) !important;
+            font-size: 15px;
+            line-height: 1.9;
+        }
+
+        /* TECHNOLOGY CARDS */
+
+        .features {
+            background: #081c35 !important;
+        }
+
+        .features > p {
+            color: var(--muted) !important;
+            max-width: 650px;
+            line-height: 1.8;
+            font-size: 14px;
+        }
+
+        .features .feature-grid {
+            margin-top: 35px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .feature-card {
+            min-width: 0;
+            padding: 25px;
+            background: var(--panel) !important;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            transition: transform .2s ease, border-color .2s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--light-blue);
+        }
+
+        .feature-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            background: #17477e !important;
+            color: #a9d4ff !important;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .feature-card h3 {
+            margin: 0 0 12px;
+            color: #ffffff !important;
+            font-size: 17px;
+        }
+
+        .feature-card p {
+            margin: 0;
+            color: var(--muted) !important;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* DEVELOPER */
+
+        .developer {
+            max-width: 800px;
+            padding: 28px;
+            background: var(--panel) !important;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            text-align: left;
+        }
+
+        .developer-details {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .developer-mark {
+            width: 60px;
+            height: 60px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            background: #17477e !important;
+            color: #a9d4ff !important;
+            border: 1px solid #386ba5;
+            border-radius: 7px;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .developer h3 {
+            margin: 0 0 7px;
+            color: var(--light-blue) !important;
+            font-size: 10px;
+            letter-spacing: 1.2px;
+        }
+
+        .developer h2 {
+            margin: 0 0 6px;
+            color: #ffffff !important;
+            font-size: 21px;
+        }
+
+        .developer p {
+            color: var(--muted) !important;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .project-note {
+            max-width: 900px;
+            margin-top: 28px;
+            padding: 19px 22px;
+            background: #102d52 !important;
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--light-blue);
+            border-radius: 5px;
+            color: #c5d9f0 !important;
+            font-size: 13px;
+            line-height: 1.8;
+            text-align: left;
+        }
+
+        .project-note strong {
+            color: #ffffff !important;
+        }
+
+        /* FOOTER */
+
+        footer {
+            padding: 35px 7%;
+            background: var(--navy) !important;
+            border-top: 1px solid var(--line);
+            text-align: center;
+        }
+
+        footer p {
+            margin: 8px 0;
+            color: var(--muted) !important;
+            font-size: 12px;
+        }
+
+        footer p:first-child {
+            color: #ffffff !important;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: .7px;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 950px) {
+            .hero {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .hero-visual {
+                width: 100%;
+                max-width: 650px;
+            }
+
+            .features .feature-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 750px) {
+            .navbar {
+                justify-content: center;
+            }
+
+            .navbar nav {
+                justify-content: center;
+                gap: 15px;
+            }
+
+            .hero {
+                padding-top: 65px;
+                padding-bottom: 65px;
+                gap: 35px;
+            }
+
+            .hero-visual img {
+                height: 240px;
+            }
+
+            .about,
+            .features {
+                padding: 65px 6%;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .features .feature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .developer {
+                padding: 20px;
+            }
+
+            .developer-details {
+                align-items: flex-start;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .btn {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVIGATION -->
+
+<header class="navbar">
+
+    <a href="/" class="logo">
+        SMART POTHOLE DETECTOR
+    </a>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="#technology">Technology</a>
+        <a href="#about">About</a>
+        <a href="/admin/login">Admin Login</a>
+    </nav>
+
+</header>
+
+
+<main>
+
+    <!-- HERO SECTION -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <div class="tag">
+                STUDENT SCIENCE & INNOVATION PROJECT
+            </div>
+
+            <h1>
+                SMART POTHOLE
+                <span>DETECTOR SYSTEM</span>
+            </h1>
+
+            <p>
+                Intelligent Road Monitoring & GPS-Based
+                Pothole Detection
+            </p>
+
+            <p>
+                Exploring how ultrasonic sensing and location
+                technology can help identify possible road
+                surface irregularities.
+            </p>
+
+            <div class="hero-buttons">
+
+                <a href="/dashboard" class="btn primary">
+                    Explore Dashboard →
+                </a>
+
+                <a href="#technology" class="btn secondary">
+                    Discover the Technology
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="hero-visual">
+
+            <img
+                src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1100&q=85"
+                alt="Road through a landscape"
+            >
+
+            <div class="visual-caption">
+                ROAD MONITORING · SENSOR TECHNOLOGY · LOCATION MAPPING
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ABOUT PROJECT -->
+
+    <section class="about" id="about">
+
+        <div class="section-label">
+            01 / PROJECT OVERVIEW
+        </div>
+
+        <h2>
+            Engineering a Smarter Approach to Road Monitoring
+        </h2>
+
+        <div class="project-intro">
+
+            <p>
+                SMART POTHOLE DETECTOR SYSTEM is a student
+                science project that explores the use of an
+                ultrasonic sensor to measure the distance
+                between a vehicle-mounted sensor and the road
+                surface.
+            </p>
+
+            <p style="margin-top:15px;">
+                The system is designed to identify possible
+                road depressions and provide alerts. Location
+                information and a web dashboard can help
+                present the observations.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- TECHNOLOGY -->
+
+    <section class="features" id="technology">
+
+        <div class="section-label">
+            02 / SYSTEM TECHNOLOGY
+        </div>
+
+        <h2>
+            How the System Works
+        </h2>
+
+        <p>
+            The prototype combines sensing, alerts and
+            digital monitoring into one demonstration system.
+        </p>
+
+        <div class="feature-grid">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">01</div>
+
+                <h3>Ultrasonic Detection</h3>
+
+                <p>
+                    The HC-SR04 sensor measures the distance
+                    from the sensor to the road surface.
+                </p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">02</div>
+
+                <h3>Alert Mechanism</h3>
+
+                <p>
+                    An LED and buzzer provide an indication
+                    when the configured detection condition
+                    is reached.
+                </p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">03</div>
+
+                <h3>GPS Location</h3>
+
+                <p>
+                    Available GPS or location information
+                    can help identify where an observation
+                    was recorded.
+                </p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">04</div>
+
+                <h3>Digital Dashboard</h3>
+
+                <p>
+                    A web interface presents distance
+                    readings, road status and available
+                    project information.
+                </p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">05</div>
+
+                <h3>Microcontroller</h3>
+
+                <p>
+                    The Arduino Mega 2560 acts as the
+                    central controller for the prototype.
+                </p>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">06</div>
+
+                <h3>Wireless Communication</h3>
+
+                <p>
+                    The ESP8266 can be used to send
+                    available device readings to the
+                    web application.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DEVELOPER -->
+
+    <section class="about">
+
+        <div class="section-label">
+            03 / PROJECT DEVELOPMENT
+        </div>
+
+        <h2>
+            Developed By
+        </h2>
+
+        <div class="developer">
+
+            <div class="developer-details">
+
+                <div class="developer-mark">
+                    AS
+                </div>
+
+                <div>
+
+                    <h3>PROJECT DEVELOPER</h3>
+
+                    <h2>Animesh Kumar Sahu</h2>
+
+                    <p>
+                        PM SHRI Kendriya Vidyalaya, Bargarh
+                    </p>
+
+                </div>
+
+            </div>
+
+            <p style="margin-top:22px;">
+                A student science and innovation project
+                focused on exploring practical applications
+                of electronics, sensors and web technology.
+            </p>
+
+        </div>
+
+
+        <div class="project-note">
+
+            <strong>Project note:</strong>
+
+            This is an educational prototype. Its sensor
+            readings indicate possible road surface
+            irregularities and should not be treated as
+            certified road inspection results.
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- FOOTER -->
+
+<footer>
+
+    <p>
+        SMART POTHOLE DETECTOR SYSTEM
+    </p>
+
+    <p>
+        Developed as a Science Exhibition Project · 2026
+    </p>
+
+    <p>
+        PM SHRI Kendriya Vidyalaya, Bargarh
+    </p>
+
+</footer>
+
+</body>
+</html>
