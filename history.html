@@ -1,0 +1,655 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading History | SMART POTHOLE DETECTOR</title>
+
+<style>
+:root {
+    --bg: #06152B;
+    --header: #041126;
+    --panel: #102D52;
+    --panel2: #17477E;
+    --blue: #2588E8;
+    --light: #70BAFF;
+    --text: #FFFFFF;
+    --muted: #A9C5E5;
+    --border: #24518A;
+    --green: #39C98A;
+    --orange: #FFB84D;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    min-height: 100vh;
+}
+
+header {
+    background: var(--header);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.brand {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+nav {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+}
+
+nav a:hover {
+    color: var(--light);
+}
+
+main {
+    width: 90%;
+    max-width: 1250px;
+    margin: 45px auto;
+}
+
+.eyebrow {
+    color: var(--light);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+h1 {
+    font-size: clamp(28px, 5vw, 42px);
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 700px;
+    margin-bottom: 30px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    min-width: 0;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 14px;
+}
+
+.stat-value {
+    font-size: 27px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.stat-note {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 9px;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 22px;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+h2 {
+    font-size: 19px;
+}
+
+.panel-description {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 7px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+button, .button {
+    border: 0;
+    border-radius: 6px;
+    background: var(--blue);
+    color: white;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+button:hover, .button:hover {
+    background: #1473CC;
+}
+
+.secondary {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+}
+
+.filters {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+input, select {
+    background: #081D38;
+    color: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    min-width: 180px;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: var(--light);
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
+
+th {
+    background: #0A2343;
+    color: var(--light);
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: .5px;
+    padding: 15px 12px;
+}
+
+td {
+    padding: 15px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+tbody tr:hover {
+    background: #14365F;
+}
+
+.status {
+    display: inline-block;
+    padding: 6px 9px;
+    border-radius: 5px;
+    background: #17477E;
+    color: var(--light);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.status.pothole {
+    color: var(--orange);
+    background: #493719;
+}
+
+.status.normal {
+    color: var(--green);
+    background: #123F38;
+}
+
+.source {
+    color: var(--orange);
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.empty {
+    text-align: center;
+    padding: 35px;
+    color: var(--muted);
+}
+
+.notice {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.7;
+    margin-top: 15px;
+}
+
+footer {
+    background: var(--header);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 25px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+@media (max-width: 850px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 520px) {
+    header {
+        padding: 17px 5%;
+    }
+
+    main {
+        width: 92%;
+        margin: 30px auto;
+    }
+
+    .stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 15px;
+    }
+
+    .stat-value {
+        font-size: 22px;
+    }
+
+    .panel {
+        padding: 16px;
+    }
+
+    input, select {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">SMART POTHOLE DETECTOR SYSTEM</div>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/history">Reading History</a>
+        <a href="/admin/login">Admin</a>
+    </nav>
+</header>
+
+<main>
+
+    <div class="eyebrow">PROJECT DATA / RECORDS</div>
+    <h1>Reading History</h1>
+
+    <p class="subtitle">
+        Review previously published road observations and project
+        statistics. The records shown here are saved in the project
+        database.
+    </p>
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <div class="stat-label">TOTAL RECORDS</div>
+            <div class="stat-value" id="total">--</div>
+            <div class="stat-note">All saved readings</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">POSSIBLE POTHOLES</div>
+            <div class="stat-value" id="potholes">--</div>
+            <div class="stat-note">Records marked for inspection</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">NORMAL ROAD</div>
+            <div class="stat-value" id="normal">--</div>
+            <div class="stat-note">Records marked normal</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">AVERAGE DISTANCE</div>
+            <div class="stat-value" id="average">--</div>
+            <div class="stat-note">Across saved readings</div>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-heading">
+            <div>
+                <h2>Saved Observations</h2>
+                <p class="panel-description" id="recordInfo">
+                    Loading records...
+                </p>
+            </div>
+
+            <div class="actions">
+                <button class="secondary" onclick="loadHistory()">
+                    Refresh
+                </button>
+
+                <button onclick="exportCSV()">
+                    Export CSV
+                </button>
+            </div>
+        </div>
+
+        <div class="filters">
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Search location or source..."
+                oninput="renderTable()"
+            >
+
+            <select id="statusFilter" onchange="renderTable()">
+                <option value="">All road conditions</option>
+                <option value="Normal road">Normal road</option>
+                <option value="Possible pothole">Possible pothole</option>
+                <option value="Needs inspection">Needs inspection</option>
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>DATE & TIME</th>
+                        <th>DISTANCE</th>
+                        <th>ROAD CONDITION</th>
+                        <th>LOCATION</th>
+                        <th>SOURCE</th>
+                    </tr>
+                </thead>
+
+                <tbody id="historyTable">
+                    <tr>
+                        <td colspan="6" class="empty">
+                            Loading records...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="notice">
+            Note: This page displays the latest 200 records in the
+            table. Statistics are calculated from all saved records.
+            Manual demonstration entries are labelled MANUAL DEMO.
+            Measurements indicate possible road-surface irregularities
+            and are not certified road inspection results.
+        </p>
+
+    </section>
+
+</main>
+
+<footer>
+    SMART POTHOLE DETECTOR SYSTEM © 2026<br>
+    PM SHRI Kendriya Vidyalaya, Bargarh<br>
+    Developed by Animesh Kumar Sahu
+</footer>
+
+<script>
+let historyRecords = [];
+
+async function loadStatistics() {
+    try {
+        const response = await fetch("/api/statistics", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Statistics unavailable");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("total").textContent = data.total;
+        document.getElementById("potholes").textContent =
+            data.possible_potholes;
+        document.getElementById("normal").textContent = data.normal;
+
+        document.getElementById("average").textContent =
+            data.average_distance === null
+            ? "--"
+            : Number(data.average_distance).toFixed(2) + " cm";
+
+    } catch (error) {
+        document.getElementById("recordInfo").textContent =
+            "Could not load statistics. Please refresh.";
+    }
+}
+
+async function loadHistory() {
+    const table = document.getElementById("historyTable");
+
+    table.innerHTML = `
+        <tr>
+            <td colspan="6" class="empty">Loading records...</td>
+        </tr>
+    `;
+
+    try {
+        const response = await fetch("/api/history", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("History unavailable");
+        }
+
+        const data = await response.json();
+
+        historyRecords = data.readings || [];
+
+        document.getElementById("recordInfo").textContent =
+            `${data.total} saved record(s). Showing ${data.returned}.`;
+
+        renderTable();
+        await loadStatistics();
+
+    } catch (error) {
+        table.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    Unable to load history. Check your server.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function renderTable() {
+    const table = document.getElementById("historyTable");
+    const search = document.getElementById("searchInput")
+        .value.toLowerCase().trim();
+
+    const selectedStatus =
+        document.getElementById("statusFilter").value;
+
+    const filtered = historyRecords.filter(item => {
+        const location = (item.location_name || "").toLowerCase();
+        const source = (item.source || "").toLowerCase();
+
+        const matchesSearch =
+            location.includes(search) || source.includes(search);
+
+        const matchesStatus =
+            !selectedStatus || item.status === selectedStatus;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    table.replaceChildren();
+
+    if (filtered.length === 0) {
+        const row = table.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 6;
+        cell.className = "empty";
+        cell.textContent = "No matching records found.";
+        return;
+    }
+
+    filtered.forEach(item => {
+        const row = table.insertRow();
+
+        const values = [
+            "#" + item.id,
+            item.recorded_at || "--",
+            Number(item.distance).toFixed(2) + " cm",
+            item.status || "--",
+            item.location_name || "Not provided",
+            item.source || "--"
+        ];
+
+        values.forEach((value, index) => {
+            const cell = row.insertCell();
+
+            if (index === 3) {
+                const badge = document.createElement("span");
+                badge.className = "status";
+
+                if (item.status === "Possible pothole" ||
+                    item.status === "Needs inspection") {
+                    badge.classList.add("pothole");
+                } else if (item.status === "Normal road") {
+                    badge.classList.add("normal");
+                }
+
+                badge.textContent = value;
+                cell.appendChild(badge);
+
+            } else if (index === 5) {
+                const source = document.createElement("span");
+                source.className = "source";
+                source.textContent = value;
+                cell.appendChild(source);
+
+            } else {
+                cell.textContent = value;
+            }
+        });
+    });
+}
+
+function exportCSV() {
+    if (historyRecords.length === 0) {
+        alert("There are no history records to export.");
+        return;
+    }
+
+    const rows = [
+        [
+            "ID",
+            "Date and Time",
+            "Distance (cm)",
+            "Road Condition",
+            "Location",
+            "Latitude",
+            "Longitude",
+            "Source"
+        ]
+    ];
+
+    historyRecords.forEach(item => {
+        rows.push([
+            item.id,
+            item.recorded_at,
+            item.distance,
+            item.status,
+            item.location_name || "",
+            item.latitude ?? "",
+            item.longitude ?? "",
+            item.source
+        ]);
+    });
+
+    const csv = rows.map(row =>
+        row.map(value =>
+            '"' + String(value ?? "").replace(/"/g, '""') + '"'
+        ).join(",")
+    ).join("\n");
+
+    const blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "pothole-reading-history.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
