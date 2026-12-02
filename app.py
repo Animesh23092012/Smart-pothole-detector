@@ -30,7 +30,7 @@ app.config["SESSION_COOKIE_SECURE"] = (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, "pothole.db")
 
-# Temporary public serial monitor storage
+# Serial monitor: stores recent messages in server memory.
 SERIAL_LINES = deque(maxlen=150)
 SERIAL_LOCK = Lock()
 SERIAL_LAST_SEEN = None
@@ -44,8 +44,12 @@ def get_db():
 
 def read_app_settings(connection):
     row = connection.execute(
-        "SELECT demo_location_enabled, demo_latitude, demo_longitude, "
-        "demo_location_name FROM app_settings WHERE id = 1"
+        """
+        SELECT demo_location_enabled, demo_latitude,
+               demo_longitude, demo_location_name
+        FROM app_settings
+        WHERE id = 1
+        """
     ).fetchone()
 
     if row is None:
@@ -96,7 +100,6 @@ def init_db():
         )
     """)
 
-    # New table for demo location settings.
     connection.execute("""
         CREATE TABLE IF NOT EXISTS app_settings (
             id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -109,11 +112,14 @@ def init_db():
     """)
 
     connection.execute("""
-        INSERT OR IGNORE INTO app_settings
-        (id, demo_location_enabled, demo_latitude,
-         demo_longitude, demo_location_name)
-        VALUES (1, 0, 21.3330, 83.6170,
-                'Bargarh, Odisha (DEMO SAMPLE)')
+        INSERT OR IGNORE INTO app_settings (
+            id, demo_location_enabled, demo_latitude,
+            demo_longitude, demo_location_name
+        )
+        VALUES (
+            1, 0, 21.3330, 83.6170,
+            'Bargarh, Odisha (DEMO SAMPLE)'
+        )
     """)
 
     admin_count = connection.execute(
@@ -181,7 +187,10 @@ def create_admin():
 
     try:
         connection.execute(
-            "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+            """
+            INSERT INTO admins (username, password_hash)
+            VALUES (?, ?)
+            """,
             (username, generate_password_hash(password))
         )
         connection.commit()
@@ -523,7 +532,7 @@ def get_latest():
     })
 
 
-# Receive one Arduino Serial Monitor line.
+# Receive one Arduino serial line through an authenticated request.
 @app.route("/api/serial-ingest", methods=["POST"])
 def serial_ingest():
     global SERIAL_LAST_SEEN
@@ -548,7 +557,6 @@ def serial_ingest():
         }), 401
 
     payload = request.get_json(silent=True) or {}
-
     line = str(payload.get("line", "")).strip()
 
     if not line:
@@ -558,7 +566,6 @@ def serial_ingest():
         }), 400
 
     line = line[:500]
-
     received_at = datetime.now().strftime("%H:%M:%S")
 
     with SERIAL_LOCK:
@@ -572,7 +579,7 @@ def serial_ingest():
     return jsonify({"ok": True})
 
 
-# Public endpoint used by the dashboard.
+# Public dashboard reads serial messages from this endpoint.
 @app.route("/api/serial")
 def serial_status():
     with SERIAL_LOCK:
@@ -581,9 +588,7 @@ def serial_status():
 
     bridge_online = (
         last_seen is not None
-        and (
-            datetime.now().timestamp() - last_seen
-        ) < 15
+        and (datetime.now().timestamp() - last_seen) < 15
     )
 
     return jsonify({
