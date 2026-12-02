@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -466,6 +465,46 @@
                 height: 240px;
             }
         }
+
+        .pd-demo-notice {
+            display: none;
+            margin-top: 12px;
+            padding: 11px 13px;
+            border: 1px solid #9b6b2e;
+            border-left: 3px solid var(--orange);
+            border-radius: 5px;
+            background: #392e1d;
+            color: #ffe0a8;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .pd-serial-status {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .pd-serial-terminal {
+            min-height: 190px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 14px;
+            border: 1px solid #24518a;
+            border-radius: 6px;
+            background: #020b18;
+            color: #b9f6d5;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .pd-serial-line {
+            border-bottom: 1px solid rgba(112,186,255,.12);
+            padding: 3px 0;
+        }
+
     </style>
 </head>
 
@@ -618,6 +657,9 @@
 
                 <strong>Coordinates:</strong>
                 <span id="coordinates">--</span>
+                <div class="pd-demo-notice" id="demoLocationNotice">
+                    DEMO LOCATION — NOT LIVE GPS
+                </div>
             </div>
 
         </div>
@@ -638,6 +680,24 @@
                 </div>
             </div>
 
+        </div>
+
+    </section>
+
+    <section class="pd-panel">
+
+        <div class="pd-panel-heading">
+            <div>
+                <h2>Arduino Serial Monitor</h2>
+                <p>Incoming Arduino serial messages. These logs are separate from sensor readings and history.</p>
+            </div>
+            <span class="pd-serial-status" id="serialConnectionStatus">
+                Checking serial connection...
+            </span>
+        </div>
+
+        <div class="pd-serial-terminal" id="serialTerminal" aria-live="polite">
+            Waiting for Arduino serial messages...
         </div>
 
     </section>
@@ -747,6 +807,8 @@
     let chart = null;
     let lastDataFingerprint = null;
 
+    window.currentLocationIsDemo = false;
+
     // Chart setup
     const chartCanvas = document.getElementById("distanceChart");
 
@@ -840,12 +902,14 @@
 
         if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
             lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+
             const placeholder = document.getElementById("mapPlaceholder");
 
             if (placeholder) {
                 placeholder.textContent =
                     "No valid GPS coordinates available.";
             }
+
             return;
         }
 
@@ -863,12 +927,17 @@
             ).addTo(map);
 
             mapMarker = L.marker([lat, lon]).addTo(map);
+
         } else {
             map.setView([lat, lon], 16);
             mapMarker.setLatLng([lat, lon]);
         }
 
-        mapMarker.bindPopup("Reported project location");
+        mapMarker.bindPopup(
+            window.currentLocationIsDemo
+                ? "DEMO LOCATION — NOT LIVE GPS"
+                : "Reported project location"
+        );
     }
 
     // Update session statistics
@@ -899,8 +968,10 @@
         if (recent.length === 0) {
             const row = table.insertRow();
             const cell = row.insertCell();
+
             cell.colSpan = 4;
             cell.textContent = "No observations yet.";
+
             return;
         }
 
@@ -926,6 +997,7 @@
 
                     badge.textContent = value;
                     cell.appendChild(badge);
+
                 } else {
                     cell.textContent = value;
                 }
@@ -1010,8 +1082,8 @@
 
             document.getElementById("distance").textContent =
                 data.distance !== null && data.distance !== undefined
-                ? Number(data.distance).toFixed(2) + " cm"
-                : "-- cm";
+                    ? Number(data.distance).toFixed(2) + " cm"
+                    : "-- cm";
 
             document.getElementById("roadStatus").textContent =
                 data.status || "Waiting";
@@ -1027,34 +1099,51 @@
             document.getElementById("location").textContent =
                 data.location_name || "Not available";
 
+            window.currentLocationIsDemo = Boolean(data.demo_location);
+
+            const demoNotice =
+                document.getElementById("demoLocationNotice");
+
+            if (demoNotice) {
+                demoNotice.style.display =
+                    data.demo_location ? "block" : "none";
+            }
+
             document.getElementById("coordinates").textContent =
                 data.latitude != null && data.longitude != null
-                ? Number(data.latitude).toFixed(6) + ", " +
-                  Number(data.longitude).toFixed(6)
-                : "--";
+                    ? Number(data.latitude).toFixed(6) + ", " +
+                      Number(data.longitude).toFixed(6)
+                    : "--";
 
             // Road condition alert
             const status = String(data.status || "").toLowerCase();
 
             if (status.includes("pothole")) {
+
                 showAlert(
                     "Possible pothole reported",
                     "The latest reading has been classified as a possible pothole. Inspect the location safely.",
                     "warning"
                 );
+
             } else if (status.includes("inspection")) {
+
                 showAlert(
                     "Inspection required",
                     "The latest road observation requires further inspection.",
                     "warning"
                 );
+
             } else if (data.distance == null) {
+
                 showAlert(
                     "Waiting for readings",
                     "No measurement has been published yet.",
                     ""
                 );
+
             } else {
+
                 showAlert(
                     "No current road warning",
                     "The latest reported road status is: " + data.status,
@@ -1064,9 +1153,11 @@
 
             // Source label and observation
             if (data.distance !== null && data.distance !== undefined) {
+
                 const distance = Number(data.distance);
 
                 if (Number.isFinite(distance)) {
+
                     const fingerprint = [
                         data.distance,
                         data.status,
@@ -1077,6 +1168,7 @@
                     ].join("|");
 
                     if (fingerprint !== lastDataFingerprint) {
+
                         lastDataFingerprint = fingerprint;
 
                         const item = {
@@ -1116,6 +1208,7 @@
             }
 
         } catch (error) {
+
             document.getElementById("connectionDot").className =
                 "pd-dot offline";
 
@@ -1160,6 +1253,80 @@
             updateDashboard();
         }
     }
+
+    // Public serial monitor.
+    // Serial log text does not change sensor readings or history.
+    async function updateSerialMonitor() {
+
+        const statusElement =
+            document.getElementById("serialConnectionStatus");
+
+        const terminal =
+            document.getElementById("serialTerminal");
+
+        try {
+
+            const response = await fetch(
+                "/api/serial",
+                { cache: "no-store" }
+            );
+
+            if (!response.ok) {
+                throw new Error("Serial endpoint unavailable");
+            }
+
+            const data = await response.json();
+
+            statusElement.textContent = data.online
+                ? "ARDUINO BRIDGE ONLINE"
+                : "ARDUINO BRIDGE OFFLINE";
+
+            statusElement.style.color = data.online
+                ? "#39c98a"
+                : "#ff6677";
+
+            terminal.replaceChildren();
+
+            if (!Array.isArray(data.lines) || data.lines.length === 0) {
+
+                terminal.textContent = data.online
+                    ? "Connected. Waiting for serial messages..."
+                    : "Offline. No serial bridge is currently sending messages.";
+
+                return;
+            }
+
+            data.lines.forEach(entry => {
+
+                const line = document.createElement("div");
+
+                line.className = "pd-serial-line";
+
+                line.textContent =
+                    "[" + (entry.time || "--:--:--") + "] " +
+                    String(entry.line || "");
+
+                terminal.appendChild(line);
+            });
+
+            terminal.scrollTop = terminal.scrollHeight;
+
+        } catch (error) {
+
+            statusElement.textContent =
+                "ARDUINO BRIDGE OFFLINE";
+
+            statusElement.style.color = "#ff6677";
+
+            terminal.textContent =
+                "Serial monitor unavailable. Check the server connection.";
+        }
+    }
+
+    // Refresh serial monitor every 2.5 seconds
+    setInterval(updateSerialMonitor, 2500);
+
+    updateSerialMonitor();
 
     // Start dashboard
     updateDashboard();
