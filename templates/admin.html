@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -336,6 +335,29 @@
                 grid-column: auto;
             }
         }
+
+        /* DEMO LOCATION CONTROL */
+
+        .demo-toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .demo-toggle-row input {
+            width: auto;
+            accent-color: var(--blue);
+        }
+
+        .demo-help {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
     </style>
 </head>
 
@@ -504,11 +526,100 @@
     </section>
 
 
+    <!-- DEMO LOCATION SETTINGS -->
+
+    <section class="card">
+
+        <div class="eyebrow">02 / MAP CONFIGURATION</div>
+
+        <h2>Demo Location Control</h2>
+
+        <p class="description">
+            Turn the sample map marker on or off. When enabled, the public
+            dashboard clearly labels this as a demo location, not live GPS.
+        </p>
+
+        <form action="/admin/demo-location" method="POST">
+
+            <label for="demo_location_name">Demo Location Name</label>
+
+            <input
+                type="text"
+                id="demo_location_name"
+                name="demo_location_name"
+                maxlength="120"
+                value="{{ demo_settings.demo_location_name }}"
+                required
+            >
+
+            <div class="form-grid">
+
+                <div>
+                    <label for="demo_latitude">Latitude</label>
+
+                    <input
+                        type="number"
+                        id="demo_latitude"
+                        name="demo_latitude"
+                        min="-90"
+                        max="90"
+                        step="any"
+                        value="{{ demo_settings.demo_latitude }}"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="demo_longitude">Longitude</label>
+
+                    <input
+                        type="number"
+                        id="demo_longitude"
+                        name="demo_longitude"
+                        min="-180"
+                        max="180"
+                        step="any"
+                        value="{{ demo_settings.demo_longitude }}"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <label class="demo-toggle-row" for="demo_location_enabled">
+
+                <input
+                    type="checkbox"
+                    id="demo_location_enabled"
+                    name="demo_location_enabled"
+                    value="1"
+                    {% if demo_settings.demo_location_enabled %}checked{% endif %}
+                >
+
+                Enable Demo Location on Public Dashboard
+
+            </label>
+
+            <div class="notice">
+                <strong>DEMO NOTICE:</strong>
+                The sample coordinates (default Bargarh point) are not live GPS.
+                Keep this option OFF when showing actual GPS data.
+            </div>
+
+            <button class="publish-button" type="submit">
+                Save Demo Location Settings
+            </button>
+
+        </form>
+
+    </section>
+
+
     <!-- CLEAR READING -->
 
     <section class="card danger-zone">
 
-        <div class="eyebrow">02 / DATA CONTROL</div>
+        <div class="eyebrow">03 / DATA CONTROL</div>
 
         <h2>Clear Current Reading</h2>
 
@@ -537,7 +648,7 @@
 
     <section class="card">
 
-        <div class="eyebrow">03 / EXHIBITION SUPPORT</div>
+        <div class="eyebrow">04 / EXHIBITION SUPPORT</div>
 
         <h2>Operator Guide</h2>
 
@@ -599,7 +710,7 @@
 
     <section class="card project-info">
 
-        <div class="eyebrow">04 / PROJECT INFORMATION</div>
+        <div class="eyebrow">05 / PROJECT INFORMATION</div>
 
         <h2>Project Details</h2>
 
