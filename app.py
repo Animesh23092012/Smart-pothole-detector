@@ -34,6 +34,63 @@ def get_db():
     return connection
 
 
+def migrate_locations_table(connection):
+    """Make name, GPS coordinates and road status optional."""
+    info = connection.execute(
+        "PRAGMA table_info(pothole_locations)"
+    ).fetchall()
+
+    if not info:
+        return
+
+    columns = {row["name"]: row for row in info}
+
+    required_columns = ["location_name", "latitude", "longitude", "status"]
+    needs_migration = any(
+        name in columns and columns[name]["notnull"] == 1
+        for name in required_columns
+    )
+
+    if not needs_migration:
+        return
+
+    connection.execute("""
+        CREATE TABLE pothole_locations_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            location_name TEXT DEFAULT '',
+            description TEXT DEFAULT '',
+            latitude REAL,
+            longitude REAL,
+            distance REAL,
+            status TEXT DEFAULT 'Needs inspection',
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    connection.execute("""
+        INSERT INTO pothole_locations_new (
+            id, location_name, description, latitude,
+            longitude, distance, status, created_at
+        )
+        SELECT
+            id,
+            COALESCE(location_name, ''),
+            COALESCE(description, ''),
+            latitude,
+            longitude,
+            distance,
+            COALESCE(status, 'Needs inspection'),
+            created_at
+        FROM pothole_locations
+    """)
+
+    connection.execute("DROP TABLE pothole_locations")
+    connection.execute("""
+        ALTER TABLE pothole_locations_new
+        RENAME TO pothole_locations
+    """)
+
+
 def init_db():
     connection = get_db()
 
@@ -74,69 +131,17 @@ def init_db():
     connection.execute("""
         CREATE TABLE IF NOT EXISTS pothole_locations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            location_name TEXT NOT NULL DEFAULT '',
+            location_name TEXT DEFAULT '',
             description TEXT DEFAULT '',
             latitude REAL,
             longitude REAL,
             distance REAL,
-            status TEXT NOT NULL DEFAULT 'Needs inspection',
+            status TEXT DEFAULT 'Needs inspection',
             created_at TEXT NOT NULL
         )
     """)
 
-    # Upgrade older databases so latitude and longitude can be blank.
-    columns = connection.execute(
-        "PRAGMA table_info(pothole_locations)"
-    ).fetchall()
-
-    column_info = {
-        column["name"]: column for column in columns
-    }
-
-    needs_migration = (
-        "latitude" not in column_info
-        or "longitude" not in column_info
-        or column_info["latitude"]["notnull"] == 1
-        or column_info["longitude"]["notnull"] == 1
-    )
-
-    if needs_migration:
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS pothole_locations_new (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                location_name TEXT NOT NULL DEFAULT '',
-                description TEXT DEFAULT '',
-                latitude REAL,
-                longitude REAL,
-                distance REAL,
-                status TEXT NOT NULL DEFAULT 'Needs inspection',
-                created_at TEXT NOT NULL
-            )
-        """)
-
-        connection.execute("""
-            INSERT INTO pothole_locations_new (
-                id, location_name, description,
-                latitude, longitude, distance,
-                status, created_at
-            )
-            SELECT
-                id,
-                COALESCE(location_name, ''),
-                COALESCE(description, ''),
-                latitude,
-                longitude,
-                distance,
-                COALESCE(status, 'Needs inspection'),
-                created_at
-            FROM pothole_locations
-        """)
-
-        connection.execute("DROP TABLE pothole_locations")
-        connection.execute("""
-            ALTER TABLE pothole_locations_new
-            RENAME TO pothole_locations
-        """)
+    migrate_locations_table(connection)
 
     admin_count = connection.execute(
         "SELECT COUNT(*) FROM admins"
@@ -179,10 +184,7 @@ def init_db():
 def create_admin():
     init_db()
 
-    username = click.prompt(
-        "Choose admin username"
-    ).strip()
-
+    username = click.prompt("Choose admin username").strip()
     password = click.prompt(
         "Choose admin password",
         hide_input=True,
@@ -190,9 +192,7 @@ def create_admin():
     )
 
     if not username:
-        raise click.ClickException(
-            "Username cannot be empty."
-        )
+        raise click.ClickException("Username cannot be empty.")
 
     if len(password) < 12:
         raise click.ClickException(
@@ -212,9 +212,7 @@ def create_admin():
         connection.commit()
 
     except sqlite3.IntegrityError:
-        raise click.ClickException(
-            "That username already exists."
-        )
+        raise click.ClickException("That username already exists.")
 
     finally:
         connection.close()
@@ -227,22 +225,13 @@ def admin_required(function):
     def wrapper(*args, **kwargs):
         if "admin_id" not in session:
             return redirect(url_for("admin_login"))
-
         return function(*args, **kwargs)
-
     return wrapper
 
 
-def optional_float(value, field_name):
-    value = (value or "").strip()
-
-    if not value:
-        return None
-
-    try:
-        return float(value)
-    except (ValueError, TypeError):
-        raise ValueError("Invalid " + field_name + ".")
+def optional_number(field_name):
+    value = request.form.get(field_name, "").strip()
+    return float(value) if value else None
 
 
 @app.route("/")
@@ -263,19 +252,14 @@ def history_page():
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     if request.method == "POST":
-        username = request.form.get(
-            "username", ""
-        ).strip()
-
+        username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
         connection = get_db()
-
         admin = connection.execute(
             "SELECT * FROM admins WHERE username = ?",
             (username,)
         ).fetchone()
-
         connection.close()
 
         if admin and check_password_hash(
@@ -284,7 +268,6 @@ def admin_login():
             session.clear()
             session["admin_id"] = admin["id"]
             session["admin_username"] = admin["username"]
-
             return redirect(url_for("admin_panel"))
 
         flash("Incorrect username or password.")
@@ -296,19 +279,14 @@ def admin_login():
 @admin_required
 def admin_panel():
     connection = get_db()
-
     locations = connection.execute("""
         SELECT *
         FROM pothole_locations
         ORDER BY id DESC
     """).fetchall()
-
     connection.close()
 
-    return render_template(
-        "admin.html",
-        locations=locations
-    )
+    return render_template("admin.html", locations=locations)
 
 
 @app.route("/admin/logout", methods=["POST"])
@@ -332,23 +310,12 @@ def add_pothole_location():
             "description", ""
         ).strip()
 
-        latitude = optional_float(
-            request.form.get("latitude"),
-            "latitude"
-        )
-
-        longitude = optional_float(
-            request.form.get("longitude"),
-            "longitude"
-        )
-
-        distance = optional_float(
-            request.form.get("distance"),
-            "sensor distance"
-        )
+        latitude = optional_number("latitude")
+        longitude = optional_number("longitude")
+        distance = optional_number("distance")
 
         status_value = request.form.get(
-            "status", "Needs inspection"
+            "status", ""
         ).strip()
 
         allowed_statuses = [
@@ -363,6 +330,9 @@ def add_pothole_location():
         if len(description) > 500:
             raise ValueError("Description is too long.")
 
+        if (latitude is None) != (longitude is None):
+            raise ValueError("Enter both GPS coordinates or leave both blank.")
+
         if latitude is not None and not -90 <= latitude <= 90:
             raise ValueError("Invalid latitude.")
 
@@ -372,24 +342,19 @@ def add_pothole_location():
         if distance is not None and not 0 < distance <= 400:
             raise ValueError("Invalid sensor distance.")
 
-        if status_value not in allowed_statuses:
+        if not status_value:
             status_value = "Needs inspection"
 
-        created_at = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        if status_value not in allowed_statuses:
+            raise ValueError("Invalid road status.")
+
+        created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         connection = get_db()
-
         connection.execute("""
             INSERT INTO pothole_locations (
-                location_name,
-                description,
-                latitude,
-                longitude,
-                distance,
-                status,
-                created_at
+                location_name, description, latitude,
+                longitude, distance, status, created_at
             )
             VALUES (?, ?, ?, ?, ?, ?, ?)
         """, (
@@ -408,11 +373,9 @@ def add_pothole_location():
     except (ValueError, TypeError):
         if connection:
             connection.rollback()
-
         flash(
-            "Please check the entered values. "
-            "GPS coordinates must be within valid ranges "
-            "and sensor distance must be between 0 and 400 cm."
+            "Please check your entries. Enter both GPS coordinates "
+            "together, and keep sensor distance between 0 and 400 cm."
         )
 
     finally:
@@ -429,17 +392,14 @@ def add_pothole_location():
 @admin_required
 def delete_pothole_location(location_id):
     connection = get_db()
-
     connection.execute(
         "DELETE FROM pothole_locations WHERE id = ?",
         (location_id,)
     )
-
     connection.commit()
     connection.close()
 
     flash("Pothole location deleted.")
-
     return redirect(url_for("admin_panel"))
 
 
@@ -449,20 +409,9 @@ def publish_manual_reading():
     connection = None
 
     try:
-        distance = optional_float(
-            request.form.get("distance"),
-            "distance"
-        )
-
-        latitude = optional_float(
-            request.form.get("latitude"),
-            "latitude"
-        )
-
-        longitude = optional_float(
-            request.form.get("longitude"),
-            "longitude"
-        )
+        distance = optional_number("distance")
+        latitude = optional_number("latitude")
+        longitude = optional_number("longitude")
 
         if distance is not None and not 0 < distance <= 400:
             raise ValueError("Invalid distance.")
@@ -478,7 +427,7 @@ def publish_manual_reading():
 
         status_value = request.form.get(
             "status", "Normal road"
-        )
+        ).strip()
 
         allowed_statuses = [
             "Normal road",
@@ -493,9 +442,7 @@ def publish_manual_reading():
             "location_name", ""
         ).strip()
 
-        recorded_at = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        recorded_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         connection = get_db()
 
@@ -505,12 +452,8 @@ def publish_manual_reading():
              longitude, location_name, updated_at)
             VALUES (1, ?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
         """, (
-            distance,
-            status_value,
-            latitude,
-            longitude,
-            location_name,
-            recorded_at
+            distance, status_value, latitude,
+            longitude, location_name, recorded_at
         ))
 
         if distance is not None:
@@ -520,20 +463,16 @@ def publish_manual_reading():
                  longitude, location_name, recorded_at)
                 VALUES (?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
             """, (
-                distance,
-                status_value,
-                latitude,
-                longitude,
-                location_name,
-                recorded_at
+                distance, status_value, latitude,
+                longitude, location_name, recorded_at
             ))
 
         connection.commit()
 
         if distance is None:
             flash(
-                "Reading published successfully. "
-                "No distance was entered, so it was not added to numeric history."
+                "Reading published. No distance was entered, "
+                "so it was not added to numeric history."
             )
         else:
             flash("Reading published and saved in history!")
@@ -541,10 +480,9 @@ def publish_manual_reading():
     except (ValueError, TypeError):
         if connection:
             connection.rollback()
-
         flash(
             "Please check the distance and GPS values. "
-            "Distance must be between 0 and 400 cm when entered."
+            "Enter both coordinates together."
         )
 
     finally:
@@ -558,29 +496,22 @@ def publish_manual_reading():
 @admin_required
 def clear_manual_reading():
     connection = get_db()
-
     connection.execute(
         "DELETE FROM current_reading WHERE id = 1"
     )
-
     connection.commit()
     connection.close()
 
-    flash(
-        "Current reading cleared. History is preserved."
-    )
-
+    flash("Current reading cleared. History is preserved.")
     return redirect(url_for("admin_panel"))
 
 
 @app.route("/api/latest")
 def get_latest():
     connection = get_db()
-
     reading = connection.execute(
         "SELECT * FROM current_reading WHERE id = 1"
     ).fetchone()
-
     connection.close()
 
     if reading is None:
@@ -613,11 +544,14 @@ def get_latest():
 def get_pothole_locations():
     connection = get_db()
 
+    # Only GPS locations can be displayed as map pins.
     locations = connection.execute("""
         SELECT id, location_name, description,
                latitude, longitude, distance,
                status, created_at
         FROM pothole_locations
+        WHERE latitude IS NOT NULL
+          AND longitude IS NOT NULL
         ORDER BY id DESC
     """).fetchall()
 
@@ -625,9 +559,7 @@ def get_pothole_locations():
 
     return jsonify({
         "total": len(locations),
-        "locations": [
-            dict(location) for location in locations
-        ]
+        "locations": [dict(location) for location in locations]
     })
 
 
@@ -652,9 +584,7 @@ def get_history():
     return jsonify({
         "total": total,
         "returned": len(readings),
-        "readings": [
-            dict(reading) for reading in readings
-        ]
+        "readings": [dict(reading) for reading in readings]
     })
 
 
