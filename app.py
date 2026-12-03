@@ -74,15 +74,69 @@ def init_db():
     connection.execute("""
         CREATE TABLE IF NOT EXISTS pothole_locations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            location_name TEXT NOT NULL,
+            location_name TEXT NOT NULL DEFAULT '',
             description TEXT DEFAULT '',
-            latitude REAL NOT NULL,
-            longitude REAL NOT NULL,
+            latitude REAL,
+            longitude REAL,
             distance REAL,
-            status TEXT NOT NULL DEFAULT 'Possible pothole',
+            status TEXT NOT NULL DEFAULT 'Needs inspection',
             created_at TEXT NOT NULL
         )
     """)
+
+    # Upgrade older databases so latitude and longitude can be blank.
+    columns = connection.execute(
+        "PRAGMA table_info(pothole_locations)"
+    ).fetchall()
+
+    column_info = {
+        column["name"]: column for column in columns
+    }
+
+    needs_migration = (
+        "latitude" not in column_info
+        or "longitude" not in column_info
+        or column_info["latitude"]["notnull"] == 1
+        or column_info["longitude"]["notnull"] == 1
+    )
+
+    if needs_migration:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS pothole_locations_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                location_name TEXT NOT NULL DEFAULT '',
+                description TEXT DEFAULT '',
+                latitude REAL,
+                longitude REAL,
+                distance REAL,
+                status TEXT NOT NULL DEFAULT 'Needs inspection',
+                created_at TEXT NOT NULL
+            )
+        """)
+
+        connection.execute("""
+            INSERT INTO pothole_locations_new (
+                id, location_name, description,
+                latitude, longitude, distance,
+                status, created_at
+            )
+            SELECT
+                id,
+                COALESCE(location_name, ''),
+                COALESCE(description, ''),
+                latitude,
+                longitude,
+                distance,
+                COALESCE(status, 'Needs inspection'),
+                created_at
+            FROM pothole_locations
+        """)
+
+        connection.execute("DROP TABLE pothole_locations")
+        connection.execute("""
+            ALTER TABLE pothole_locations_new
+            RENAME TO pothole_locations
+        """)
 
     admin_count = connection.execute(
         "SELECT COUNT(*) FROM admins"
@@ -179,6 +233,18 @@ def admin_required(function):
     return wrapper
 
 
+def optional_float(value, field_name):
+    value = (value or "").strip()
+
+    if not value:
+        return None
+
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        raise ValueError("Invalid " + field_name + ".")
+
+
 @app.route("/")
 def home():
     return render_template("index.html")
@@ -266,25 +332,24 @@ def add_pothole_location():
             "description", ""
         ).strip()
 
-        latitude = float(
-            request.form.get("latitude", "")
+        latitude = optional_float(
+            request.form.get("latitude"),
+            "latitude"
         )
 
-        longitude = float(
-            request.form.get("longitude", "")
+        longitude = optional_float(
+            request.form.get("longitude"),
+            "longitude"
         )
 
-        distance_text = request.form.get(
-            "distance", ""
-        ).strip()
-
-        distance = (
-            float(distance_text) if distance_text else None
+        distance = optional_float(
+            request.form.get("distance"),
+            "sensor distance"
         )
 
         status_value = request.form.get(
-            "status", "Possible pothole"
-        )
+            "status", "Needs inspection"
+        ).strip()
 
         allowed_statuses = [
             "Possible pothole",
@@ -292,23 +357,23 @@ def add_pothole_location():
             "Normal road"
         ]
 
-        if not location_name or len(location_name) > 120:
-            raise ValueError("Invalid location name.")
+        if len(location_name) > 120:
+            raise ValueError("Location name is too long.")
 
         if len(description) > 500:
             raise ValueError("Description is too long.")
 
-        if not (-90 <= latitude <= 90):
+        if latitude is not None and not -90 <= latitude <= 90:
             raise ValueError("Invalid latitude.")
 
-        if not (-180 <= longitude <= 180):
+        if longitude is not None and not -180 <= longitude <= 180:
             raise ValueError("Invalid longitude.")
 
-        if distance is not None and not (0 < distance <= 400):
+        if distance is not None and not 0 < distance <= 400:
             raise ValueError("Invalid sensor distance.")
 
         if status_value not in allowed_statuses:
-            raise ValueError("Invalid road status.")
+            status_value = "Needs inspection"
 
         created_at = datetime.now().strftime(
             "%Y-%m-%d %H:%M:%S"
@@ -345,8 +410,9 @@ def add_pothole_location():
             connection.rollback()
 
         flash(
-            "Please check the location name, coordinates "
-            "and sensor distance."
+            "Please check the entered values. "
+            "GPS coordinates must be within valid ranges "
+            "and sensor distance must be between 0 and 400 cm."
         )
 
     finally:
@@ -383,34 +449,23 @@ def publish_manual_reading():
     connection = None
 
     try:
-        distance_text = request.form.get(
-            "distance", ""
-        ).strip()
-
-        # Sensor distance is optional.
-        distance = (
-            float(distance_text) if distance_text else None
+        distance = optional_float(
+            request.form.get("distance"),
+            "distance"
         )
 
-        latitude_text = request.form.get(
-            "latitude", ""
-        ).strip()
+        latitude = optional_float(
+            request.form.get("latitude"),
+            "latitude"
+        )
 
-        longitude_text = request.form.get(
-            "longitude", ""
-        ).strip()
+        longitude = optional_float(
+            request.form.get("longitude"),
+            "longitude"
+        )
 
-        # Validate distance only when it is entered.
         if distance is not None and not 0 < distance <= 400:
             raise ValueError("Invalid distance.")
-
-        latitude = (
-            float(latitude_text) if latitude_text else None
-        )
-
-        longitude = (
-            float(longitude_text) if longitude_text else None
-        )
 
         if latitude is not None and not -90 <= latitude <= 90:
             raise ValueError("Invalid latitude.")
@@ -419,7 +474,7 @@ def publish_manual_reading():
             raise ValueError("Invalid longitude.")
 
         if (latitude is None) != (longitude is None):
-            raise ValueError("Both coordinates are required.")
+            raise ValueError("Both coordinates are required together.")
 
         status_value = request.form.get(
             "status", "Normal road"
@@ -458,8 +513,6 @@ def publish_manual_reading():
             recorded_at
         ))
 
-        # History requires a numeric distance.
-        # Therefore, only save history when distance is entered.
         if distance is not None:
             connection.execute("""
                 INSERT INTO reading_history
@@ -490,7 +543,7 @@ def publish_manual_reading():
             connection.rollback()
 
         flash(
-            "Please check the optional distance and GPS values. "
+            "Please check the distance and GPS values. "
             "Distance must be between 0 and 400 cm when entered."
         )
 
