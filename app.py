@@ -1,9 +1,6 @@
 
 import os
 import sqlite3
-import secrets
-from collections import deque
-from threading import Lock
 from datetime import datetime
 from functools import wraps
 
@@ -30,37 +27,11 @@ app.config["SESSION_COOKIE_SECURE"] = (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, "pothole.db")
 
-# Serial monitor: stores recent messages in server memory.
-SERIAL_LINES = deque(maxlen=150)
-SERIAL_LOCK = Lock()
-SERIAL_LAST_SEEN = None
-
 
 def get_db():
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     return connection
-
-
-def read_app_settings(connection):
-    row = connection.execute(
-        """
-        SELECT demo_location_enabled, demo_latitude,
-               demo_longitude, demo_location_name
-        FROM app_settings
-        WHERE id = 1
-        """
-    ).fetchone()
-
-    if row is None:
-        return {
-            "demo_location_enabled": 0,
-            "demo_latitude": 21.3330,
-            "demo_longitude": 83.6170,
-            "demo_location_name": "Bargarh, Odisha (DEMO SAMPLE)"
-        }
-
-    return dict(row)
 
 
 def init_db():
@@ -100,25 +71,17 @@ def init_db():
         )
     """)
 
+    # Permanent list of pothole locations added by administrators.
     connection.execute("""
-        CREATE TABLE IF NOT EXISTS app_settings (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            demo_location_enabled INTEGER NOT NULL DEFAULT 0,
-            demo_latitude REAL NOT NULL DEFAULT 21.3330,
-            demo_longitude REAL NOT NULL DEFAULT 83.6170,
-            demo_location_name TEXT NOT NULL
-                DEFAULT 'Bargarh, Odisha (DEMO SAMPLE)'
-        )
-    """)
-
-    connection.execute("""
-        INSERT OR IGNORE INTO app_settings (
-            id, demo_location_enabled, demo_latitude,
-            demo_longitude, demo_location_name
-        )
-        VALUES (
-            1, 0, 21.3330, 83.6170,
-            'Bargarh, Odisha (DEMO SAMPLE)'
+        CREATE TABLE IF NOT EXISTS pothole_locations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            location_name TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            latitude REAL NOT NULL,
+            longitude REAL NOT NULL,
+            distance REAL,
+            status TEXT NOT NULL DEFAULT 'Possible pothole',
+            created_at TEXT NOT NULL
         )
     """)
 
@@ -268,82 +231,19 @@ def admin_login():
 @admin_required
 def admin_panel():
     connection = get_db()
-    settings = read_app_settings(connection)
+
+    locations = connection.execute("""
+        SELECT *
+        FROM pothole_locations
+        ORDER BY id DESC
+    """).fetchall()
+
     connection.close()
 
     return render_template(
         "admin.html",
-        demo_settings=settings
+        locations=locations
     )
-
-
-@app.route("/admin/demo-location", methods=["POST"])
-@admin_required
-def save_demo_location():
-    connection = None
-
-    try:
-        enabled = (
-            1 if request.form.get(
-                "demo_location_enabled"
-            ) == "1" else 0
-        )
-
-        latitude = float(
-            request.form.get("demo_latitude", "21.3330")
-        )
-
-        longitude = float(
-            request.form.get("demo_longitude", "83.6170")
-        )
-
-        location_name = request.form.get(
-            "demo_location_name",
-            "Bargarh, Odisha (DEMO SAMPLE)"
-        ).strip()
-
-        if not (
-            -90 <= latitude <= 90
-            and -180 <= longitude <= 180
-        ):
-            raise ValueError("Invalid coordinates.")
-
-        if not location_name or len(location_name) > 120:
-            raise ValueError("Invalid location name.")
-
-        connection = get_db()
-
-        connection.execute("""
-            UPDATE app_settings
-            SET demo_location_enabled = ?,
-                demo_latitude = ?,
-                demo_longitude = ?,
-                demo_location_name = ?
-            WHERE id = 1
-        """, (
-            enabled,
-            latitude,
-            longitude,
-            location_name
-        ))
-
-        connection.commit()
-
-        flash(
-            "Demo location settings saved. Demo mode is "
-            + ("ON." if enabled else "OFF.")
-        )
-
-    except (ValueError, TypeError):
-        flash(
-            "Please check the demo location name and coordinates."
-        )
-
-    finally:
-        if connection:
-            connection.close()
-
-    return redirect(url_for("admin_panel"))
 
 
 @app.route("/admin/logout", methods=["POST"])
@@ -353,6 +253,134 @@ def admin_logout():
     return redirect(url_for("admin_login"))
 
 
+# ADMIN ONLY: Save a new exact pothole location.
+@app.route("/admin/locations/add", methods=["POST"])
+@admin_required
+def add_pothole_location():
+    connection = None
+
+    try:
+        location_name = request.form.get(
+            "location_name", ""
+        ).strip()
+
+        description = request.form.get(
+            "description", ""
+        ).strip()
+
+        latitude = float(
+            request.form.get("latitude", "")
+        )
+
+        longitude = float(
+            request.form.get("longitude", "")
+        )
+
+        distance_text = request.form.get(
+            "distance", ""
+        ).strip()
+
+        distance = (
+            float(distance_text) if distance_text else None
+        )
+
+        status_value = request.form.get(
+            "status", "Possible pothole"
+        )
+
+        allowed_statuses = [
+            "Possible pothole",
+            "Needs inspection",
+            "Normal road"
+        ]
+
+        if not location_name or len(location_name) > 120:
+            raise ValueError("Invalid location name.")
+
+        if len(description) > 500:
+            raise ValueError("Description is too long.")
+
+        if not (-90 <= latitude <= 90):
+            raise ValueError("Invalid latitude.")
+
+        if not (-180 <= longitude <= 180):
+            raise ValueError("Invalid longitude.")
+
+        if distance is not None and not (0 < distance <= 400):
+            raise ValueError("Invalid sensor distance.")
+
+        if status_value not in allowed_statuses:
+            raise ValueError("Invalid road status.")
+
+        created_at = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        connection = get_db()
+
+        connection.execute("""
+            INSERT INTO pothole_locations (
+                location_name,
+                description,
+                latitude,
+                longitude,
+                distance,
+                status,
+                created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            location_name,
+            description,
+            latitude,
+            longitude,
+            distance,
+            status_value,
+            created_at
+        ))
+
+        connection.commit()
+        flash("Pothole location saved successfully!")
+
+    except (ValueError, TypeError):
+        if connection:
+            connection.rollback()
+
+        flash(
+            "Please check the location name, coordinates "
+            "and sensor distance."
+        )
+
+    finally:
+        if connection:
+            connection.close()
+
+    return redirect(url_for("admin_panel"))
+
+
+# ADMIN ONLY: Delete a saved pothole location.
+@app.route(
+    "/admin/locations/delete/<int:location_id>",
+    methods=["POST"]
+)
+@admin_required
+def delete_pothole_location(location_id):
+    connection = get_db()
+
+    connection.execute(
+        "DELETE FROM pothole_locations WHERE id = ?",
+        (location_id,)
+    )
+
+    connection.commit()
+    connection.close()
+
+    flash("Pothole location deleted.")
+
+    return redirect(url_for("admin_panel"))
+
+
+# ADMIN ONLY: Publish a manual sensor reading.
 @app.route("/admin/publish", methods=["POST"])
 @admin_required
 def publish_manual_reading():
@@ -388,6 +416,9 @@ def publish_manual_reading():
         if longitude is not None and not -180 <= longitude <= 180:
             raise ValueError("Invalid longitude.")
 
+        if (latitude is None) != (longitude is None):
+            raise ValueError("Both coordinates are required.")
+
         status_value = request.form.get(
             "status", "Normal road"
         )
@@ -415,7 +446,7 @@ def publish_manual_reading():
             INSERT OR REPLACE INTO current_reading
             (id, distance, status, source, latitude,
              longitude, location_name, updated_at)
-            VALUES (1, ?, ?, 'MANUAL DEMO', ?, ?, ?, ?)
+            VALUES (1, ?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
         """, (
             distance,
             status_value,
@@ -429,7 +460,7 @@ def publish_manual_reading():
             INSERT INTO reading_history
             (distance, status, source, latitude,
              longitude, location_name, recorded_at)
-            VALUES (?, ?, 'MANUAL DEMO', ?, ?, ?, ?)
+            VALUES (?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
         """, (
             distance,
             status_value,
@@ -474,6 +505,7 @@ def clear_manual_reading():
     return redirect(url_for("admin_panel"))
 
 
+# PUBLIC: Get the latest published reading.
 @app.route("/api/latest")
 def get_latest():
     connection = get_db()
@@ -482,12 +514,7 @@ def get_latest():
         "SELECT * FROM current_reading WHERE id = 1"
     ).fetchone()
 
-    settings = read_app_settings(connection)
     connection.close()
-
-    demo_enabled = bool(
-        settings["demo_location_enabled"]
-    )
 
     if reading is None:
         return jsonify({
@@ -497,16 +524,9 @@ def get_latest():
             "source": "NO DATA",
             "time": "--",
             "updated_at": None,
-            "latitude": (
-                settings["demo_latitude"] if demo_enabled else None
-            ),
-            "longitude": (
-                settings["demo_longitude"] if demo_enabled else None
-            ),
-            "location_name": (
-                settings["demo_location_name"] if demo_enabled else ""
-            ),
-            "demo_location": demo_enabled
+            "latitude": None,
+            "longitude": None,
+            "location_name": ""
         })
 
     return jsonify({
@@ -516,85 +536,32 @@ def get_latest():
         "source": reading["source"],
         "time": reading["updated_at"],
         "updated_at": reading["updated_at"],
-        "latitude": (
-            settings["demo_latitude"]
-            if demo_enabled else reading["latitude"]
-        ),
-        "longitude": (
-            settings["demo_longitude"]
-            if demo_enabled else reading["longitude"]
-        ),
-        "location_name": (
-            settings["demo_location_name"]
-            if demo_enabled else reading["location_name"]
-        ),
-        "demo_location": demo_enabled
+        "latitude": reading["latitude"],
+        "longitude": reading["longitude"],
+        "location_name": reading["location_name"]
     })
 
 
-# Receive one Arduino serial line through an authenticated request.
-@app.route("/api/serial-ingest", methods=["POST"])
-def serial_ingest():
-    global SERIAL_LAST_SEEN
+# PUBLIC: View all admin-approved map locations.
+@app.route("/api/locations")
+def get_pothole_locations():
+    connection = get_db()
 
-    expected_token = os.environ.get(
-        "SERIAL_INGEST_TOKEN", ""
-    ).strip()
+    locations = connection.execute("""
+        SELECT id, location_name, description,
+               latitude, longitude, distance,
+               status, created_at
+        FROM pothole_locations
+        ORDER BY id DESC
+    """).fetchall()
 
-    supplied_token = request.headers.get(
-        "X-Serial-Token", ""
-    )
-
-    if (
-        not expected_token
-        or not secrets.compare_digest(
-            supplied_token, expected_token
-        )
-    ):
-        return jsonify({
-            "ok": False,
-            "error": "Unauthorized"
-        }), 401
-
-    payload = request.get_json(silent=True) or {}
-    line = str(payload.get("line", "")).strip()
-
-    if not line:
-        return jsonify({
-            "ok": False,
-            "error": "Empty serial line"
-        }), 400
-
-    line = line[:500]
-    received_at = datetime.now().strftime("%H:%M:%S")
-
-    with SERIAL_LOCK:
-        SERIAL_LINES.append({
-            "time": received_at,
-            "line": line
-        })
-
-        SERIAL_LAST_SEEN = datetime.now().timestamp()
-
-    return jsonify({"ok": True})
-
-
-# Public dashboard reads serial messages from this endpoint.
-@app.route("/api/serial")
-def serial_status():
-    with SERIAL_LOCK:
-        lines = list(SERIAL_LINES)
-        last_seen = SERIAL_LAST_SEEN
-
-    bridge_online = (
-        last_seen is not None
-        and (datetime.now().timestamp() - last_seen) < 15
-    )
+    connection.close()
 
     return jsonify({
-        "online": bridge_online,
-        "lines": lines[-100:],
-        "last_seen": last_seen
+        "total": len(locations),
+        "locations": [
+            dict(location) for location in locations
+        ]
     })
 
 
@@ -661,8 +628,6 @@ def get_statistics():
 def status():
     return jsonify({
         "project": "SMART POTHOLE DETECTOR SYSTEM",
-        "developer": "Animesh Kumar Sahu",
-        "school": "PM SHRI Kendriya Vidyalaya, Bargarh",
         "server": "Online"
     })
 
