@@ -71,7 +71,6 @@ def init_db():
         )
     """)
 
-    # Permanent list of pothole locations added by administrators.
     connection.execute("""
         CREATE TABLE IF NOT EXISTS pothole_locations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -253,7 +252,6 @@ def admin_logout():
     return redirect(url_for("admin_login"))
 
 
-# ADMIN ONLY: Save a new exact pothole location.
 @app.route("/admin/locations/add", methods=["POST"])
 @admin_required
 def add_pothole_location():
@@ -358,7 +356,6 @@ def add_pothole_location():
     return redirect(url_for("admin_panel"))
 
 
-# ADMIN ONLY: Delete a saved pothole location.
 @app.route(
     "/admin/locations/delete/<int:location_id>",
     methods=["POST"]
@@ -380,15 +377,19 @@ def delete_pothole_location(location_id):
     return redirect(url_for("admin_panel"))
 
 
-# ADMIN ONLY: Publish a manual sensor reading.
 @app.route("/admin/publish", methods=["POST"])
 @admin_required
 def publish_manual_reading():
     connection = None
 
     try:
-        distance = float(
-            request.form.get("distance", "")
+        distance_text = request.form.get(
+            "distance", ""
+        ).strip()
+
+        # Sensor distance is optional.
+        distance = (
+            float(distance_text) if distance_text else None
         )
 
         latitude_text = request.form.get(
@@ -399,7 +400,8 @@ def publish_manual_reading():
             "longitude", ""
         ).strip()
 
-        if not 0 < distance <= 400:
+        # Validate distance only when it is entered.
+        if distance is not None and not 0 < distance <= 400:
             raise ValueError("Invalid distance.")
 
         latitude = (
@@ -456,28 +458,41 @@ def publish_manual_reading():
             recorded_at
         ))
 
-        connection.execute("""
-            INSERT INTO reading_history
-            (distance, status, source, latitude,
-             longitude, location_name, recorded_at)
-            VALUES (?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
-        """, (
-            distance,
-            status_value,
-            latitude,
-            longitude,
-            location_name,
-            recorded_at
-        ))
+        # History requires a numeric distance.
+        # Therefore, only save history when distance is entered.
+        if distance is not None:
+            connection.execute("""
+                INSERT INTO reading_history
+                (distance, status, source, latitude,
+                 longitude, location_name, recorded_at)
+                VALUES (?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
+            """, (
+                distance,
+                status_value,
+                latitude,
+                longitude,
+                location_name,
+                recorded_at
+            ))
 
         connection.commit()
-        flash("Reading published and saved in history!")
+
+        if distance is None:
+            flash(
+                "Reading published successfully. "
+                "No distance was entered, so it was not added to numeric history."
+            )
+        else:
+            flash("Reading published and saved in history!")
 
     except (ValueError, TypeError):
         if connection:
             connection.rollback()
 
-        flash("Please check the distance and GPS values.")
+        flash(
+            "Please check the optional distance and GPS values. "
+            "Distance must be between 0 and 400 cm when entered."
+        )
 
     finally:
         if connection:
@@ -505,7 +520,6 @@ def clear_manual_reading():
     return redirect(url_for("admin_panel"))
 
 
-# PUBLIC: Get the latest published reading.
 @app.route("/api/latest")
 def get_latest():
     connection = get_db()
@@ -542,7 +556,6 @@ def get_latest():
     })
 
 
-# PUBLIC: View all admin-approved map locations.
 @app.route("/api/locations")
 def get_pothole_locations():
     connection = get_db()
