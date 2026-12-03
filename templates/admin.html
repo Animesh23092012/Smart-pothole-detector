@@ -356,8 +356,8 @@
         <h2>Add Pothole Location</h2>
 
         <p class="description">
-            Click the map to select the exact location.
-            You can also enter GPS coordinates manually.
+            Click the map to select a location, or enter GPS
+            coordinates manually. All form fields are optional.
         </p>
 
         <div id="locationMap"></div>
@@ -371,14 +371,13 @@
             <div class="form-grid">
 
                 <div class="field-full">
-                    <label for="location_name">Location Name *</label>
+                    <label for="location_name">Location Name</label>
                     <input
                         type="text"
                         id="location_name"
                         name="location_name"
                         maxlength="120"
-                        placeholder="Example: Bargarh Main Road"
-                        required
+                        placeholder="Optional location name"
                     >
                 </div>
 
@@ -388,12 +387,12 @@
                         id="description"
                         name="description"
                         maxlength="500"
-                        placeholder="Describe the pothole location..."
+                        placeholder="Optional description..."
                     ></textarea>
                 </div>
 
                 <div>
-                    <label for="latitude">Latitude *</label>
+                    <label for="latitude">Latitude</label>
                     <input
                         type="number"
                         id="latitude"
@@ -401,13 +400,12 @@
                         min="-90"
                         max="90"
                         step="any"
-                        placeholder="Example: 21.3330"
-                        required
+                        placeholder="Optional"
                     >
                 </div>
 
                 <div>
-                    <label for="longitude">Longitude *</label>
+                    <label for="longitude">Longitude</label>
                     <input
                         type="number"
                         id="longitude"
@@ -415,8 +413,7 @@
                         min="-180"
                         max="180"
                         step="any"
-                        placeholder="Example: 83.6170"
-                        required
+                        placeholder="Optional"
                     >
                 </div>
 
@@ -434,8 +431,9 @@
                 </div>
 
                 <div>
-                    <label for="status">Road Condition *</label>
-                    <select id="status" name="status" required>
+                    <label for="status">Road Condition</label>
+                    <select id="status" name="status">
+                        <option value="">Not specified</option>
                         <option value="Possible pothole">
                             Possible pothole
                         </option>
@@ -452,8 +450,9 @@
 
             <div class="notice">
                 <strong>GPS INFORMATION:</strong>
-                These coordinates are selected or entered by the administrator.
-                They are saved as the location of the reported pothole.
+                Coordinates are optional. Enter both latitude and
+                longitude together if you want this location to appear
+                as a pin on the public map.
             </div>
 
             <button class="primary-button" type="submit">
@@ -472,8 +471,8 @@
         <h2>Manage Saved Pothole Locations</h2>
 
         <p class="description">
-            These locations are available to visitors on the public map.
-            Only an administrator can delete them.
+            These locations are available to visitors on the public map
+            when GPS coordinates have been provided.
         </p>
 
         <div class="location-list">
@@ -485,18 +484,28 @@
                     <div class="location-item">
 
                         <div class="location-details">
-                            <h3>{{ location.location_name }}</h3>
 
-                            <p>{{ location.description or "No description added." }}</p>
+                            <h3>
+                                {{ location.location_name or "Unnamed location" }}
+                            </h3>
 
                             <p>
-                                GPS:
-                                {{ "%.6f"|format(location.latitude) }},
-                                {{ "%.6f"|format(location.longitude) }}
+                                {{ location.description or "No description added." }}
                             </p>
 
                             <p>
-                                Road condition: {{ location.status }}
+                                GPS:
+                                {% if location.latitude is not none and location.longitude is not none %}
+                                    {{ "%.6f"|format(location.latitude) }},
+                                    {{ "%.6f"|format(location.longitude) }}
+                                {% else %}
+                                    Not provided
+                                {% endif %}
+                            </p>
+
+                            <p>
+                                Road condition:
+                                {{ location.status or "Not specified" }}
                             </p>
 
                             <p>
@@ -511,6 +520,7 @@
                             <p>
                                 Saved: {{ location.created_at }}
                             </p>
+
                         </div>
 
                         <form
@@ -549,6 +559,7 @@
         <p class="description">
             Publish an administrator-entered reading to the public dashboard.
             This is separate from each visitor's private USB sensor connection.
+            All fields are optional.
         </p>
 
         <form action="/admin/publish" method="POST">
@@ -570,7 +581,8 @@
 
                 <div>
                     <label for="reading_status">Road Condition</label>
-                    <select id="reading_status" name="status" required>
+                    <select id="reading_status" name="status">
+                        <option value="">Default: Normal road</option>
                         <option value="Normal road">Normal road</option>
                         <option value="Possible pothole">Possible pothole</option>
                         <option value="Needs inspection">Needs inspection</option>
@@ -613,6 +625,12 @@
                     >
                 </div>
 
+            </div>
+
+            <div class="notice">
+                <strong>NOTE:</strong>
+                If no distance is entered, the reading can still be published,
+                but it will not be added to numeric reading history.
             </div>
 
             <button class="primary-button" type="submit">
@@ -715,12 +733,17 @@
     });
 
     function updateMarkerFromCoordinates() {
+        if (
+            latitudeInput.value === "" ||
+            longitudeInput.value === ""
+        ) {
+            return;
+        }
+
         const latitude = Number(latitudeInput.value);
         const longitude = Number(longitudeInput.value);
 
         if (
-            latitudeInput.value === "" ||
-            longitudeInput.value === "" ||
             !Number.isFinite(latitude) ||
             !Number.isFinite(longitude) ||
             latitude < -90 ||
@@ -732,7 +755,6 @@
         }
 
         setSelectedLocation(latitude, longitude);
-
         map.setView([latitude, longitude], 16);
     }
 
@@ -745,6 +767,11 @@
         "change",
         updateMarkerFromCoordinates
     );
+
+    // Refresh the map layout after the page loads.
+    setTimeout(function() {
+        map.invalidateSize();
+    }, 300);
 </script>
 
 </body>
