@@ -1,17 +1,21 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Control Centre | Smart Pothole Detector</title>
 
-    <title>Administration | SMART POTHOLE DETECTOR SYSTEM</title>
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
 
     <style>
         :root {
             --page: #06152b;
             --navy: #041126;
             --panel: #102d52;
-            --panel-light: #17477e;
             --blue: #2588e8;
             --light-blue: #70baff;
             --text: #ffffff;
@@ -19,7 +23,6 @@
             --line: #24518a;
             --green: #39c98a;
             --red: #ff6677;
-            --orange: #ffb84d;
         }
 
         * {
@@ -34,30 +37,26 @@
             line-height: 1.6;
         }
 
-        /* HEADER */
-
         header {
             background: var(--navy);
-            color: white;
             padding: 17px 7%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 15px;
             flex-wrap: wrap;
+            gap: 15px;
             border-bottom: 1px solid var(--line);
         }
 
         .brand {
             font-size: 15px;
             font-weight: 800;
-            letter-spacing: .5px;
         }
 
         .header-actions {
             display: flex;
-            gap: 18px;
             align-items: center;
+            gap: 18px;
         }
 
         .header-actions a {
@@ -66,12 +65,6 @@
             font-size: 13px;
         }
 
-        .header-actions a:hover {
-            color: var(--light-blue);
-        }
-
-        /* MAIN */
-
         main {
             max-width: 1150px;
             margin: 40px auto;
@@ -79,8 +72,8 @@
         }
 
         .heading {
-            padding-bottom: 25px;
             border-bottom: 1px solid var(--line);
+            padding-bottom: 25px;
             margin-bottom: 28px;
         }
 
@@ -94,16 +87,18 @@
         h1 {
             margin: 9px 0;
             font-size: clamp(27px, 4vw, 36px);
-            letter-spacing: -.7px;
         }
 
-        .heading p {
-            margin: 0;
+        h2 {
+            font-size: 20px;
+            margin: 7px 0;
+        }
+
+        .heading p,
+        .description {
             color: var(--muted);
             font-size: 14px;
         }
-
-        /* PANELS */
 
         .card {
             background: var(--panel);
@@ -113,19 +108,10 @@
             margin-bottom: 23px;
         }
 
-        .card h2 {
-            font-size: 20px;
-            margin: 7px 0;
-            color: white;
-        }
-
         .description {
-            color: var(--muted);
             font-size: 13px;
             margin-bottom: 22px;
         }
-
-        /* FORMS */
 
         label {
             display: block;
@@ -135,8 +121,7 @@
             color: #e5f1ff;
         }
 
-        input,
-        select {
+        input, select, textarea {
             width: 100%;
             padding: 13px;
             border: 1px solid #38618e;
@@ -145,21 +130,20 @@
             border-radius: 5px;
             font-size: 14px;
             outline: none;
+            font-family: inherit;
         }
 
-        input::placeholder {
-            color: #829fbe;
+        textarea {
+            resize: vertical;
+            min-height: 85px;
         }
 
-        input:focus,
-        select:focus {
+        input:focus, select:focus, textarea:focus {
             border-color: var(--light-blue);
-            box-shadow: 0 0 0 2px rgba(112,186,255,.12);
         }
 
-        select option {
-            background: #102d52;
-            color: white;
+        input::placeholder, textarea::placeholder {
+            color: #829fbe;
         }
 
         .form-grid {
@@ -172,8 +156,6 @@
             grid-column: 1 / -1;
         }
 
-        /* BUTTONS */
-
         button {
             padding: 12px 20px;
             border: 0;
@@ -183,16 +165,15 @@
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
-            transition: .2s;
         }
 
         button:hover {
             background: #1472ce;
         }
 
-        .publish-button {
-            margin-top: 24px;
+        .primary-button {
             width: 100%;
+            margin-top: 24px;
             padding: 15px;
         }
 
@@ -202,10 +183,6 @@
             padding: 8px 14px;
         }
 
-        .logout-button:hover {
-            background: #102d52;
-        }
-
         .danger-button {
             background: #b83e55;
         }
@@ -213,8 +190,6 @@
         .danger-button:hover {
             background: #963044;
         }
-
-        /* MESSAGES */
 
         .message {
             background: #103d3a;
@@ -229,74 +204,75 @@
 
         .notice {
             background: #102f55;
-            border: 1px solid #24518a;
+            border: 1px solid var(--line);
             border-left: 3px solid var(--light-blue);
             border-radius: 5px;
             padding: 14px 17px;
             color: #c5d9f0;
             font-size: 13px;
-            margin-top: 18px;
+            margin-top: 17px;
         }
 
         .notice strong {
             color: var(--light-blue);
         }
 
-        /* DANGER ZONE */
-
-        .danger-zone {
-            border-top: 3px solid var(--red);
+        #locationMap {
+            height: 390px;
+            width: 100%;
+            border-radius: 7px;
+            border: 1px solid var(--line);
+            margin-top: 15px;
+            z-index: 1;
         }
 
-        .danger-zone .eyebrow {
-            color: var(--red);
-        }
-
-        /* GUIDE */
-
-        .guide-list {
-            padding-left: 23px;
+        .map-help {
             color: var(--muted);
-            font-size: 14px;
+            font-size: 12px;
+            margin-top: 10px;
         }
 
-        .guide-list li {
-            margin: 12px 0;
-            padding-left: 5px;
+        .location-list {
+            display: grid;
+            gap: 14px;
         }
 
-        .guide-list strong {
-            color: white;
+        .location-item {
+            background: #081e39;
+            border: 1px solid #24518a;
+            border-radius: 7px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
         }
 
-        .guide-warning {
-            margin-top: 20px;
-            background: #392e1d;
-            border: 1px solid #72552a;
-            border-left: 3px solid var(--orange);
-            border-radius: 5px;
-            padding: 15px;
-            font-size: 13px;
-            color: #f4d59d;
+        .location-item h3 {
+            margin: 0 0 6px;
+            font-size: 16px;
         }
 
-        .guide-warning strong {
-            color: var(--orange);
-        }
-
-        /* PROJECT INFORMATION */
-
-        .project-info p {
+        .location-item p {
             color: var(--muted);
-            font-size: 14px;
-            margin: 12px 0;
+            font-size: 12px;
+            margin: 4px 0;
+            overflow-wrap: anywhere;
         }
 
-        .project-info strong {
-            color: white;
+        .location-details {
+            flex: 1;
+            min-width: 220px;
         }
 
-        /* FOOTER */
+        .empty-state {
+            text-align: center;
+            color: var(--muted);
+            padding: 25px 10px;
+            border: 1px dashed #38618e;
+            border-radius: 7px;
+        }
 
         .admin-footer {
             text-align: center;
@@ -307,15 +283,9 @@
             border-top: 1px solid var(--line);
         }
 
-        /* MOBILE */
-
         @media(max-width: 650px) {
             header {
                 padding: 16px 5%;
-            }
-
-            .header-actions {
-                gap: 12px;
             }
 
             main {
@@ -334,99 +304,254 @@
             .field-full {
                 grid-column: auto;
             }
+
+            #locationMap {
+                height: 310px;
+            }
         }
-
-        /* DEMO LOCATION CONTROL */
-
-        .demo-toggle-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 16px 0;
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .demo-toggle-row input {
-            width: auto;
-            accent-color: var(--blue);
-        }
-
-        .demo-help {
-            color: var(--muted);
-            font-size: 12px;
-            margin-top: 12px;
-        }
-
     </style>
 </head>
 
 <body>
 
-<!-- HEADER -->
-
 <header>
-
     <div class="brand">
         SMART POTHOLE DETECTOR | ADMINISTRATION
     </div>
 
     <div class="header-actions">
-
         <a href="/">Public Website</a>
+        <a href="/dashboard">Public Dashboard</a>
 
         <form action="/admin/logout" method="POST">
             <button class="logout-button" type="submit">
                 Logout
             </button>
         </form>
-
     </div>
-
 </header>
-
 
 <main>
 
-    <!-- PAGE HEADING -->
-
     <section class="heading">
-
-        <div class="eyebrow">
-            SYSTEM MANAGEMENT / ADMINISTRATOR
-        </div>
-
+        <div class="eyebrow">SYSTEM MANAGEMENT / ADMINISTRATOR</div>
         <h1>Admin Control Centre</h1>
-
         <p>
-            Manage demonstration readings and monitor
-            the public project dashboard.
+            Manage pothole locations, GPS coordinates and
+            public monitoring information.
         </p>
-
     </section>
-
-
-    <!-- FLASH MESSAGES -->
 
     {% with messages = get_flashed_messages() %}
         {% for message in messages %}
-            <div class="message">
-                {{ message }}
-            </div>
+            <div class="message">{{ message }}</div>
         {% endfor %}
     {% endwith %}
 
 
-    <!-- PUBLISH READING -->
+    <!-- ADD POTHOLE LOCATION -->
 
     <section class="card">
 
-        <div class="eyebrow">01 / DATA MANAGEMENT</div>
-
-        <h2>Publish Demonstration Reading</h2>
+        <div class="eyebrow">01 / GPS LOCATION MANAGEMENT</div>
+        <h2>Add Pothole Location</h2>
 
         <p class="description">
-            Enter a reading to update the public monitoring dashboard.
+            Click the map to select the exact location.
+            You can also enter GPS coordinates manually.
+        </p>
+
+        <div id="locationMap"></div>
+
+        <p class="map-help">
+            Click anywhere on the map to place or move the location marker.
+        </p>
+
+        <form action="/admin/locations/add" method="POST">
+
+            <div class="form-grid">
+
+                <div class="field-full">
+                    <label for="location_name">Location Name *</label>
+                    <input
+                        type="text"
+                        id="location_name"
+                        name="location_name"
+                        maxlength="120"
+                        placeholder="Example: Bargarh Main Road"
+                        required
+                    >
+                </div>
+
+                <div class="field-full">
+                    <label for="description">Location Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        maxlength="500"
+                        placeholder="Describe the pothole location..."
+                    ></textarea>
+                </div>
+
+                <div>
+                    <label for="latitude">Latitude *</label>
+                    <input
+                        type="number"
+                        id="latitude"
+                        name="latitude"
+                        min="-90"
+                        max="90"
+                        step="any"
+                        placeholder="Example: 21.3330"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="longitude">Longitude *</label>
+                    <input
+                        type="number"
+                        id="longitude"
+                        name="longitude"
+                        min="-180"
+                        max="180"
+                        step="any"
+                        placeholder="Example: 83.6170"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="distance">Sensor Distance (cm)</label>
+                    <input
+                        type="number"
+                        id="distance"
+                        name="distance"
+                        min="0.1"
+                        max="400"
+                        step="0.1"
+                        placeholder="Optional"
+                    >
+                </div>
+
+                <div>
+                    <label for="status">Road Condition *</label>
+                    <select id="status" name="status" required>
+                        <option value="Possible pothole">
+                            Possible pothole
+                        </option>
+                        <option value="Needs inspection">
+                            Needs inspection
+                        </option>
+                        <option value="Normal road">
+                            Normal road
+                        </option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="notice">
+                <strong>GPS INFORMATION:</strong>
+                These coordinates are selected or entered by the administrator.
+                They are saved as the location of the reported pothole.
+            </div>
+
+            <button class="primary-button" type="submit">
+                Save Pothole Location
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- SAVED LOCATIONS -->
+
+    <section class="card">
+
+        <div class="eyebrow">02 / SAVED RECORDS</div>
+        <h2>Manage Saved Pothole Locations</h2>
+
+        <p class="description">
+            These locations are available to visitors on the public map.
+            Only an administrator can delete them.
+        </p>
+
+        <div class="location-list">
+
+            {% if locations %}
+
+                {% for location in locations %}
+
+                    <div class="location-item">
+
+                        <div class="location-details">
+                            <h3>{{ location.location_name }}</h3>
+
+                            <p>{{ location.description or "No description added." }}</p>
+
+                            <p>
+                                GPS:
+                                {{ "%.6f"|format(location.latitude) }},
+                                {{ "%.6f"|format(location.longitude) }}
+                            </p>
+
+                            <p>
+                                Road condition: {{ location.status }}
+                            </p>
+
+                            <p>
+                                Sensor distance:
+                                {% if location.distance is not none %}
+                                    {{ location.distance }} cm
+                                {% else %}
+                                    Not provided
+                                {% endif %}
+                            </p>
+
+                            <p>
+                                Saved: {{ location.created_at }}
+                            </p>
+                        </div>
+
+                        <form
+                            action="/admin/locations/delete/{{ location.id }}"
+                            method="POST"
+                            onsubmit="return confirm('Delete this saved pothole location?');"
+                        >
+                            <button class="danger-button" type="submit">
+                                Delete Location
+                            </button>
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="empty-state">
+                    No pothole locations have been saved yet.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- MANUAL DASHBOARD READING -->
+
+    <section class="card">
+
+        <div class="eyebrow">03 / DASHBOARD DATA</div>
+        <h2>Publish Dashboard Reading</h2>
+
+        <p class="description">
+            Publish an administrator-entered reading to the public dashboard.
+            This is separate from each visitor's private USB sensor connection.
         </p>
 
         <form action="/admin/publish" method="POST">
@@ -434,11 +559,10 @@
             <div class="form-grid">
 
                 <div>
-                    <label for="distance">Sensor Distance (cm)</label>
-
+                    <label for="reading_distance">Sensor Distance (cm)</label>
                     <input
                         type="number"
-                        id="distance"
+                        id="reading_distance"
                         name="distance"
                         min="0.1"
                         max="400"
@@ -449,76 +573,54 @@
                 </div>
 
                 <div>
-                    <label for="status">Road Condition</label>
-
-                    <select id="status" name="status" required>
-
-                        <option value="Normal road">
-                            Normal road
-                        </option>
-
-                        <option value="Possible pothole">
-                            Possible pothole
-                        </option>
-
-                        <option value="Needs inspection">
-                            Needs inspection
-                        </option>
-
+                    <label for="reading_status">Road Condition</label>
+                    <select id="reading_status" name="status" required>
+                        <option value="Normal road">Normal road</option>
+                        <option value="Possible pothole">Possible pothole</option>
+                        <option value="Needs inspection">Needs inspection</option>
                     </select>
                 </div>
 
                 <div class="field-full">
-
-                    <label for="location_name">Location Name</label>
-
+                    <label for="reading_location">Location Name</label>
                     <input
                         type="text"
-                        id="location_name"
+                        id="reading_location"
                         name="location_name"
-                        placeholder="Example: Bargarh, Odisha"
+                        placeholder="Optional location name"
                     >
-
                 </div>
 
                 <div>
-                    <label for="latitude">Latitude (optional)</label>
-
+                    <label for="reading_latitude">Latitude</label>
                     <input
                         type="number"
-                        id="latitude"
+                        id="reading_latitude"
                         name="latitude"
                         min="-90"
                         max="90"
                         step="any"
-                        placeholder="Example: 21.333"
+                        placeholder="Optional"
                     >
                 </div>
 
                 <div>
-                    <label for="longitude">Longitude (optional)</label>
-
+                    <label for="reading_longitude">Longitude</label>
                     <input
                         type="number"
-                        id="longitude"
+                        id="reading_longitude"
                         name="longitude"
                         min="-180"
                         max="180"
                         step="any"
-                        placeholder="Example: 83.617"
+                        placeholder="Optional"
                     >
                 </div>
 
             </div>
 
-            <div class="notice">
-                <strong>MANUAL DEMO:</strong>
-                This entry will be labelled as a manual demonstration
-                on the public dashboard. It is not a live sensor reading.
-            </div>
-
-            <button class="publish-button" type="submit">
-                Publish Reading to Public Dashboard
+            <button class="primary-button" type="submit">
+                Publish Dashboard Reading
             </button>
 
         </form>
@@ -526,228 +628,130 @@
     </section>
 
 
-    <!-- DEMO LOCATION SETTINGS -->
+    <!-- CLEAR CURRENT READING -->
 
     <section class="card">
 
-        <div class="eyebrow">02 / MAP CONFIGURATION</div>
-
-        <h2>Demo Location Control</h2>
-
-        <p class="description">
-            Turn the sample map marker on or off. When enabled, the public
-            dashboard clearly labels this as a demo location, not live GPS.
-        </p>
-
-        <form action="/admin/demo-location" method="POST">
-
-            <label for="demo_location_name">Demo Location Name</label>
-
-            <input
-                type="text"
-                id="demo_location_name"
-                name="demo_location_name"
-                maxlength="120"
-                value="{{ demo_settings.demo_location_name }}"
-                required
-            >
-
-            <div class="form-grid">
-
-                <div>
-                    <label for="demo_latitude">Latitude</label>
-
-                    <input
-                        type="number"
-                        id="demo_latitude"
-                        name="demo_latitude"
-                        min="-90"
-                        max="90"
-                        step="any"
-                        value="{{ demo_settings.demo_latitude }}"
-                        required
-                    >
-                </div>
-
-                <div>
-                    <label for="demo_longitude">Longitude</label>
-
-                    <input
-                        type="number"
-                        id="demo_longitude"
-                        name="demo_longitude"
-                        min="-180"
-                        max="180"
-                        step="any"
-                        value="{{ demo_settings.demo_longitude }}"
-                        required
-                    >
-                </div>
-
-            </div>
-
-            <label class="demo-toggle-row" for="demo_location_enabled">
-
-                <input
-                    type="checkbox"
-                    id="demo_location_enabled"
-                    name="demo_location_enabled"
-                    value="1"
-                    {% if demo_settings.demo_location_enabled %}checked{% endif %}
-                >
-
-                Enable Demo Location on Public Dashboard
-
-            </label>
-
-            <div class="notice">
-                <strong>DEMO NOTICE:</strong>
-                The sample coordinates (default Bargarh point) are not live GPS.
-                Keep this option OFF when showing actual GPS data.
-            </div>
-
-            <button class="publish-button" type="submit">
-                Save Demo Location Settings
-            </button>
-
-        </form>
-
-    </section>
-
-
-    <!-- CLEAR READING -->
-
-    <section class="card danger-zone">
-
-        <div class="eyebrow">03 / DATA CONTROL</div>
-
+        <div class="eyebrow">04 / DATA CONTROL</div>
         <h2>Clear Current Reading</h2>
 
         <p class="description">
-            Remove the currently published reading from the
-            public dashboard. Historical records are not deleted
-            by this action.
+            Clear the current dashboard reading. Saved pothole locations
+            and historical records will remain unchanged.
         </p>
 
         <form
             action="/admin/clear-reading"
             method="POST"
-            onsubmit="return confirm('Are you sure you want to clear the current reading?');"
+            onsubmit="return confirm('Clear the current dashboard reading?');"
         >
-
-            <button type="submit" class="danger-button">
+            <button class="danger-button" type="submit">
                 Clear Current Reading
             </button>
-
         </form>
-
-    </section>
-
-
-    <!-- OPERATOR GUIDE -->
-
-    <section class="card">
-
-        <div class="eyebrow">04 / EXHIBITION SUPPORT</div>
-
-        <h2>Operator Guide</h2>
-
-        <p class="description">
-            Follow these simple instructions to operate the project
-            during the science exhibition.
-        </p>
-
-        <ol class="guide-list">
-
-            <li>
-                <strong>Open the website:</strong>
-                Visit the public project website.
-            </li>
-
-            <li>
-                <strong>Login:</strong>
-                Open Admin Login and enter the supplied credentials.
-            </li>
-
-            <li>
-                <strong>Enter a reading:</strong>
-                Type the demonstration distance in centimetres.
-            </li>
-
-            <li>
-                <strong>Select road condition:</strong>
-                Choose Normal road, Possible pothole or Needs inspection.
-            </li>
-
-            <li>
-                <strong>Add location:</strong>
-                Enter the location and GPS coordinates if available.
-            </li>
-
-            <li>
-                <strong>Publish:</strong>
-                Click Publish Reading to update the public dashboard.
-            </li>
-
-            <li>
-                <strong>Verify:</strong>
-                Open the Dashboard and check that the new reading appears.
-            </li>
-
-        </ol>
-
-        <div class="guide-warning">
-            <strong>Important:</strong>
-            Never describe a manually entered reading as a live
-            sensor measurement. Only authenticated device readings
-            should be presented as LIVE.
-        </div>
 
     </section>
 
 
     <!-- PROJECT INFORMATION -->
 
-    <section class="card project-info">
+    <section class="card">
 
         <div class="eyebrow">05 / PROJECT INFORMATION</div>
-
         <h2>Project Details</h2>
 
-        <p>
-            <strong>Project:</strong>
-            SMART POTHOLE DETECTOR SYSTEM
-        </p>
-
-        <p>
-            <strong>Developer:</strong>
-            Animesh Kumar Sahu
-        </p>
-
-        <p>
-            <strong>School:</strong>
-            PM SHRI Kendriya Vidyalaya, Bargarh
-        </p>
-
-        <p>
-            <strong>Platform:</strong>
-            Flask Web Application
-        </p>
+        <p><strong>Project:</strong> SMART POTHOLE DETECTOR SYSTEM</p>
+        <p><strong>Developer:</strong> Animesh Kumar Sahu</p>
+        <p><strong>School:</strong> PM SHRI Kendriya Vidyalaya, Bargarh</p>
+        <p><strong>Platform:</strong> Flask Web Application</p>
 
     </section>
 
 </main>
 
-
-<!-- FOOTER -->
-
 <footer class="admin-footer">
-
     SMART POTHOLE DETECTOR SYSTEM © 2026
     <br>
     Administration Panel
-
 </footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const map = L.map("locationMap").setView(
+        [21.3330, 83.6170],
+        13
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+    let selectedMarker = null;
+
+    const latitudeInput = document.getElementById("latitude");
+    const longitudeInput = document.getElementById("longitude");
+
+    function setSelectedLocation(latitude, longitude) {
+        latitudeInput.value = Number(latitude).toFixed(6);
+        longitudeInput.value = Number(longitude).toFixed(6);
+
+        if (selectedMarker) {
+            selectedMarker.setLatLng([latitude, longitude]);
+        } else {
+            selectedMarker = L.marker(
+                [latitude, longitude]
+            ).addTo(map);
+        }
+
+        selectedMarker.bindPopup(
+            "Selected pothole location"
+        ).openPopup();
+    }
+
+    map.on("click", function(event) {
+        setSelectedLocation(
+            event.latlng.lat,
+            event.latlng.lng
+        );
+    });
+
+    function updateMarkerFromCoordinates() {
+        const latitude = Number(latitudeInput.value);
+        const longitude = Number(longitudeInput.value);
+
+        if (
+            latitudeInput.value === "" ||
+            longitudeInput.value === "" ||
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+            return;
+        }
+
+        setSelectedLocation(latitude, longitude);
+
+        map.setView([latitude, longitude], 16);
+    }
+
+    latitudeInput.addEventListener(
+        "change",
+        updateMarkerFromCoordinates
+    );
+
+    longitudeInput.addEventListener(
+        "change",
+        updateMarkerFromCoordinates
+    );
+</script>
 
 </body>
 </html>
