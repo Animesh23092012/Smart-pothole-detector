@@ -5,422 +5,85 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monitoring Centre | SMART POTHOLE DETECTOR</title>
-
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <style>
 :root {
-    --page:#06152b;
-    --navy:#041126;
-    --panel:#102d52;
-    --panel-light:#17477e;
-    --blue:#2588e8;
-    --light-blue:#70baff;
-    --text:#fff;
-    --muted:#a9c5e5;
-    --line:#24518a;
-    --green:#39c98a;
-    --red:#ff6677;
-    --orange:#ffb84d;
+    --page:#06152b;--navy:#041126;--panel:#102d52;
+    --panel-light:#17477e;--blue:#2588e8;--light-blue:#70baff;
+    --text:#fff;--muted:#a9c5e5;--line:#24518a;
+    --green:#39c98a;--red:#ff6677;--orange:#ffb84d;
 }
-
-* {box-sizing:border-box}
-
-body {
-    margin:0;
-    background:var(--page);
-    color:var(--text);
-    font-family:Arial,sans-serif;
-}
-
-.pd-nav {
-    min-height:72px;
-    padding:15px 7%;
-    background:var(--navy);
-    border-bottom:1px solid var(--line);
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:20px;
-    flex-wrap:wrap;
-}
-
-.pd-brand {
-    font-size:17px;
-    font-weight:800;
-}
-
-.pd-nav-links {
-    display:flex;
-    flex-wrap:wrap;
-    gap:24px;
-}
-
-.pd-nav a {
-    color:#dcecff;
-    text-decoration:none;
-    font-size:13px;
-    font-weight:600;
-}
-
-.pd-main {
-    max-width:1500px;
-    margin:auto;
-    padding:35px 7% 70px;
-}
-
-.pd-heading {
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-end;
-    gap:20px;
-    flex-wrap:wrap;
-    padding-bottom:25px;
-    border-bottom:1px solid var(--line);
-}
-
-.pd-eyebrow {
-    color:var(--light-blue);
-    font-size:11px;
-    font-weight:800;
-    letter-spacing:1.5px;
-}
-
-.pd-heading h1 {
-    margin:9px 0 5px;
-    font-size:clamp(27px,4vw,38px);
-}
-
-.pd-heading p,.pd-time {
-    color:var(--muted);
-    font-size:13px;
-}
-
-.pd-time {text-align:right}
-
-.pd-toolbar {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:12px;
-    margin:22px 0;
-}
-
-.pd-status-line {
-    display:flex;
-    align-items:center;
-    gap:9px;
-    color:var(--muted);
-    font-size:13px;
-}
-
-.pd-dot {
-    width:9px;
-    height:9px;
-    border-radius:50%;
-    background:#8198b4;
-}
-
-.pd-dot.online {background:var(--green)}
-.pd-dot.offline {background:var(--red)}
-
-.pd-actions {
-    display:flex;
-    flex-wrap:wrap;
-    gap:9px;
-}
-
-.pd-button {
-    border:1px solid #386ba5;
-    background:var(--panel-light);
-    color:white;
-    padding:10px 15px;
-    border-radius:6px;
-    font-size:12px;
-    font-weight:700;
-    cursor:pointer;
-}
-
-.pd-button:hover {background:#2166a8}
-
-.pd-button.primary {
-    background:var(--blue);
-    border-color:var(--blue);
-}
-
-.pd-button.danger {
-    background:#a83248;
-    border-color:#a83248;
-}
-
-.pd-grid {
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:15px;
-}
-
-.pd-card {
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:10px;
-    padding:21px;
-    min-width:0;
-}
-
-.pd-card-label {
-    color:var(--muted);
-    font-size:11px;
-    font-weight:800;
-    text-transform:uppercase;
-    letter-spacing:.9px;
-}
-
-.pd-card-value {
-    margin:15px 0 5px;
-    font-size:27px;
-    font-weight:800;
-    overflow-wrap:anywhere;
-}
-
-.pd-card-note {
-    color:var(--muted);
-    font-size:12px;
-}
-
-.pd-accent {border-top:3px solid var(--blue)}
-.pd-green {border-top:3px solid var(--green)}
-.pd-orange {border-top:3px solid var(--orange)}
-.pd-red {border-top:3px solid var(--red)}
-
-.pd-panel {
-    margin-top:22px;
-    padding:24px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:10px;
-    min-width:0;
-}
-
-.pd-panel-heading {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:12px;
-    margin-bottom:18px;
-}
-
-.pd-panel-heading h2 {
-    margin:0;
-    font-size:19px;
-}
-
-.pd-panel-heading p {
-    margin:5px 0 0;
-    color:var(--muted);
-    font-size:12px;
-}
-
-.pd-chart-wrap {
-    position:relative;
-    height:290px;
-    width:100%;
-}
-
-.pd-stat-grid {
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:12px;
-    margin-top:18px;
-}
-
-.pd-stat {
-    background:var(--panel-light);
-    border:1px solid #28609a;
-    border-radius:7px;
-    padding:14px;
-}
-
-.pd-stat span {
-    display:block;
-    color:#c0d9f5;
-    font-size:11px;
-    text-transform:uppercase;
-    font-weight:700;
-}
-
-.pd-stat strong {
-    display:block;
-    margin-top:7px;
-    font-size:20px;
-}
-
-.pd-two-columns {
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:22px;
-}
-
-#pdMap {
-    width:100%;
-    height:390px;
-    border:1px solid #386ba5;
-    border-radius:7px;
-    z-index:1;
-}
-
-.map-actions {
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-    margin-bottom:12px;
-}
-
-.pd-location-text {
-    margin-top:14px;
-    color:#c0d9f5;
-    font-size:13px;
-    line-height:1.8;
-    overflow-wrap:anywhere;
-}
-
-.pd-alert {
-    padding:15px;
-    margin-bottom:10px;
-    border-left:3px solid var(--light-blue);
-    border-radius:5px;
-    background:#173e68;
-    font-size:13px;
-}
-
-.pd-alert.warning {
-    border-left-color:var(--orange);
-    background:#493b25;
-    color:#ffe0a8;
-}
-
-.pd-alert.danger {
-    border-left-color:var(--red);
-    background:#4a2636;
-    color:#ffd6df;
-}
-
-.pd-alert.success {
-    border-left-color:var(--green);
-    background:#153f3b;
-    color:#c6ffeb;
-}
-
-.pd-alert strong {
-    display:block;
-    margin-bottom:4px;
-}
-
-.pd-table-wrap {overflow-x:auto}
-
-.pd-table {
-    width:100%;
-    border-collapse:collapse;
-    text-align:left;
-    font-size:13px;
-}
-
-.pd-table th,.pd-table td {
-    padding:13px 12px;
-    border-bottom:1px solid var(--line);
-    white-space:nowrap;
-}
-
-.pd-table th {
-    color:var(--muted);
-    font-size:11px;
-    text-transform:uppercase;
-}
-
-.pd-source {
-    display:inline-block;
-    padding:5px 9px;
-    background:var(--panel-light);
-    color:#a9d4ff;
-    border-radius:4px;
-    font-size:10px;
-    font-weight:800;
-}
-
-.pd-source.usb {
-    background:#153f3b;
-    color:#a9f0d1;
-}
-
-.pd-serial-terminal {
-    min-height:180px;
-    max-height:280px;
-    overflow-y:auto;
-    padding:14px;
-    border:1px solid var(--line);
-    border-radius:6px;
-    background:#020b18;
-    color:#b9f6d5;
-    font-family:Consolas,monospace;
-    font-size:12px;
-    line-height:1.7;
-    overflow-wrap:anywhere;
-}
-
-.pd-serial-line {
-    border-bottom:1px solid rgba(112,186,255,.12);
-    padding:3px 0;
-}
-
-.pd-serial-status {
-    color:var(--muted);
-    font-size:12px;
-    font-weight:700;
-}
-
-.pd-footer {
-    padding:25px;
-    background:var(--navy);
-    border-top:1px solid var(--line);
-    color:#aabfda;
-    text-align:center;
-    font-size:12px;
-}
-
-@media(max-width:1000px) {
-    .pd-grid {grid-template-columns:repeat(2,1fr)}
-    .pd-two-columns {grid-template-columns:1fr}
-}
-
-@media(max-width:600px) {
-    .pd-main {padding:25px 5% 50px}
-    .pd-nav {justify-content:center}
-    .pd-nav-links {justify-content:center;gap:14px}
-    .pd-grid,.pd-stat-grid {grid-template-columns:1fr}
-    .pd-panel {padding:17px}
-    .pd-time {text-align:left}
-    .pd-chart-wrap {height:240px}
-    #pdMap {height:310px}
-}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-serif}
+.pd-nav{min-height:72px;padding:15px 7%;background:var(--navy);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.pd-brand{font-size:17px;font-weight:800}
+.pd-nav-links{display:flex;flex-wrap:wrap;gap:24px}
+.pd-nav a{color:#dcecff;text-decoration:none;font-size:13px;font-weight:600}
+.pd-main{max-width:1500px;margin:auto;padding:35px 7% 70px}
+.pd-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;padding-bottom:25px;border-bottom:1px solid var(--line)}
+.pd-eyebrow{color:var(--light-blue);font-size:11px;font-weight:800;letter-spacing:1.5px}
+.pd-heading h1{margin:9px 0 5px;font-size:clamp(27px,4vw,38px)}
+.pd-heading p,.pd-time{color:var(--muted);font-size:13px}
+.pd-time{text-align:right}
+.pd-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:22px 0}
+.pd-status-line{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}
+.pd-dot{width:9px;height:9px;border-radius:50%;background:#8198b4}
+.pd-dot.online{background:var(--green)}.pd-dot.offline{background:var(--red)}
+.pd-actions{display:flex;flex-wrap:wrap;gap:9px}
+.pd-button{border:1px solid #386ba5;background:var(--panel-light);color:white;padding:10px 15px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}
+.pd-button:hover{background:#2166a8}
+.pd-button.primary{background:var(--blue);border-color:var(--blue)}
+.pd-button.danger{background:#a83248;border-color:#a83248}
+.pd-button:disabled{opacity:.5;cursor:not-allowed}
+.pd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.pd-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:21px;min-width:0}
+.pd-card-label{color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.9px}
+.pd-card-value{margin:15px 0 5px;font-size:27px;font-weight:800;overflow-wrap:anywhere}
+.pd-card-note{color:var(--muted);font-size:12px}
+.pd-accent{border-top:3px solid var(--blue)}.pd-green{border-top:3px solid var(--green)}.pd-orange{border-top:3px solid var(--orange)}.pd-red{border-top:3px solid var(--red)}
+.pd-panel{margin-top:22px;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+.pd-panel-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.pd-panel-heading h2{margin:0;font-size:19px}
+.pd-panel-heading p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.pd-chart-wrap{position:relative;height:290px;width:100%}
+.pd-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.pd-stat{background:var(--panel-light);border:1px solid #28609a;border-radius:7px;padding:14px}
+.pd-stat span{display:block;color:#c0d9f5;font-size:11px;text-transform:uppercase;font-weight:700}
+.pd-stat strong{display:block;margin-top:7px;font-size:20px}
+.pd-two-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+#pdMap{width:100%;height:390px;border:1px solid #386ba5;border-radius:7px;z-index:1}
+.map-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pd-location-text{margin-top:14px;color:#c0d9f5;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.pd-alert{padding:15px;margin-bottom:10px;border-left:3px solid var(--light-blue);border-radius:5px;background:#173e68;font-size:13px}
+.pd-alert.warning{border-left-color:var(--orange);background:#493b25;color:#ffe0a8}
+.pd-alert.danger{border-left-color:var(--red);background:#4a2636;color:#ffd6df}
+.pd-alert.success{border-left-color:var(--green);background:#153f3b;color:#c6ffeb}
+.pd-alert strong{display:block;margin-bottom:4px}
+.pd-table-wrap{overflow-x:auto}
+.pd-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.pd-table th,.pd-table td{padding:13px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pd-table th{color:var(--muted);font-size:11px;text-transform:uppercase}
+.pd-source{display:inline-block;padding:5px 9px;background:var(--panel-light);color:#a9d4ff;border-radius:4px;font-size:10px;font-weight:800}
+.pd-source.usb{background:#153f3b;color:#a9f0d1}
+.pd-serial-terminal{min-height:180px;max-height:280px;overflow-y:auto;padding:14px;border:1px solid var(--line);border-radius:6px;background:#020b18;color:#b9f6d5;font-family:Consolas,monospace;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.pd-serial-line{border-bottom:1px solid rgba(112,186,255,.12);padding:3px 0}
+.pd-serial-status{color:var(--muted);font-size:12px;font-weight:700}
+.pd-footer{padding:25px;background:var(--navy);border-top:1px solid var(--line);color:#aabfda;text-align:center;font-size:12px}
+@media(max-width:1000px){.pd-grid{grid-template-columns:repeat(2,1fr)}.pd-two-columns{grid-template-columns:1fr}}
+@media(max-width:600px){.pd-main{padding:25px 5% 50px}.pd-nav{justify-content:center}.pd-nav-links{justify-content:center;gap:14px}.pd-grid,.pd-stat-grid{grid-template-columns:1fr}.pd-panel{padding:17px}.pd-time{text-align:left}.pd-chart-wrap{height:240px}#pdMap{height:310px}}
 </style>
 </head>
-
 <body>
-
 <header class="pd-nav">
     <div class="pd-brand">SMART POTHOLE DETECTOR</div>
     <nav class="pd-nav-links">
-        <a href="/">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/admin/login">Admin Login</a>
+        <a href="/">Home</a><a href="/dashboard">Dashboard</a><a href="/admin/login">Admin Login</a>
     </nav>
 </header>
 
 <main class="pd-main">
-
 <section class="pd-heading">
     <div>
         <div class="pd-eyebrow">ROAD INTELLIGENCE / MONITORING</div>
@@ -434,11 +97,7 @@ body {
 </section>
 
 <section class="pd-toolbar">
-    <div class="pd-status-line">
-        <span class="pd-dot" id="connectionDot"></span>
-        <span id="connectionText">Checking server connection...</span>
-    </div>
-
+    <div class="pd-status-line"><span class="pd-dot" id="connectionDot"></span><span id="connectionText">Checking server connection...</span></div>
     <div class="pd-actions">
         <button class="pd-button" onclick="refreshNow()">Refresh Now</button>
         <button class="pd-button" id="pauseButton" onclick="toggleRefresh()">Pause Updates</button>
@@ -447,887 +106,342 @@ body {
 </section>
 
 <section class="pd-grid">
-
-    <div class="pd-card pd-accent">
-        <div class="pd-card-label">Sensor Distance</div>
-        <div class="pd-card-value" id="distance">-- cm</div>
-        <div class="pd-card-note" id="distanceNote">Waiting for measurement</div>
-    </div>
-
-    <div class="pd-card pd-orange">
-        <div class="pd-card-label">Road Condition</div>
-        <div class="pd-card-value" id="roadStatus">Waiting</div>
-        <div class="pd-card-note">Latest available observation</div>
-    </div>
-
-    <div class="pd-card pd-green">
-        <div class="pd-card-label">Device Status</div>
-        <div class="pd-card-value" id="deviceStatus">Checking</div>
-        <div class="pd-card-note">Browser sensor connection</div>
-    </div>
-
-    <div class="pd-card pd-accent">
-        <div class="pd-card-label">Data Source</div>
-        <div class="pd-card-value" id="dataSource">--</div>
-        <div class="pd-card-note">Current reading source</div>
-    </div>
-
+    <div class="pd-card pd-accent"><div class="pd-card-label">Sensor Distance</div><div class="pd-card-value" id="distance">-- cm</div><div class="pd-card-note" id="distanceNote">Waiting for measurement</div></div>
+    <div class="pd-card pd-orange"><div class="pd-card-label">Road Condition</div><div class="pd-card-value" id="roadStatus">Waiting</div><div class="pd-card-note">Latest available observation</div></div>
+    <div class="pd-card pd-green"><div class="pd-card-label">Device Status</div><div class="pd-card-value" id="deviceStatus">Checking</div><div class="pd-card-note">Browser sensor connection</div></div>
+    <div class="pd-card pd-accent"><div class="pd-card-label">Data Source</div><div class="pd-card-value" id="dataSource">--</div><div class="pd-card-note">Current reading source</div></div>
 </section>
 
 <section class="pd-panel">
-    <div class="pd-panel-heading">
-        <div>
-            <h2>Session Analytics</h2>
-            <p>Measurements collected in this browser session.</p>
-        </div>
-        <span class="pd-source">CURRENT SESSION</span>
-    </div>
-
+    <div class="pd-panel-heading"><div><h2>Session Analytics</h2><p>Measurements collected in this browser session.</p></div><span class="pd-source">CURRENT SESSION</span></div>
     <div class="pd-stat-grid">
-        <div class="pd-stat">
-            <span>Observations</span>
-            <strong id="totalReadings">0</strong>
-        </div>
-        <div class="pd-stat">
-            <span>Minimum Distance</span>
-            <strong id="minimumDistance">--</strong>
-        </div>
-        <div class="pd-stat">
-            <span>Maximum Distance</span>
-            <strong id="maximumDistance">--</strong>
-        </div>
+        <div class="pd-stat"><span>Observations</span><strong id="totalReadings">0</strong></div>
+        <div class="pd-stat"><span>Minimum Distance</span><strong id="minimumDistance">--</strong></div>
+        <div class="pd-stat"><span>Maximum Distance</span><strong id="maximumDistance">--</strong></div>
     </div>
 </section>
 
 <section class="pd-panel">
-    <div class="pd-panel-heading">
-        <div>
-            <h2>Distance Monitoring</h2>
-            <p>Recent sensor observations in centimetres.</p>
-        </div>
-        <span class="pd-source">MONITORING CHART</span>
-    </div>
-    <div class="pd-chart-wrap">
-        <canvas id="distanceChart"></canvas>
-    </div>
+    <div class="pd-panel-heading"><div><h2>Distance Monitoring</h2><p>Recent sensor observations in centimetres.</p></div><span class="pd-source">MONITORING CHART</span></div>
+    <div class="pd-chart-wrap"><canvas id="distanceChart"></canvas></div>
 </section>
 
 <section class="pd-two-columns">
-
     <div class="pd-panel">
-        <div class="pd-panel-heading">
-            <div>
-                <h2>Pothole Location Map</h2>
-                <p>Locations saved by the administrator.</p>
-            </div>
-            <span class="pd-source" id="locationCount">0 LOCATIONS</span>
-        </div>
-
+        <div class="pd-panel-heading"><div><h2>Pothole Location Map</h2><p>Locations saved by the administrator.</p></div><span class="pd-source" id="locationCount">0 LOCATIONS</span></div>
         <div class="map-actions">
             <button class="pd-button" onclick="refreshLocations()">Refresh Map</button>
             <button class="pd-button" onclick="toggleMapFullscreen()">Full Screen Map</button>
         </div>
-
         <div id="pdMap"></div>
-
-        <div class="pd-location-text">
-            <strong>Selected location:</strong>
-            <span id="selectedLocation">Click a map marker to view details.</span>
-        </div>
+        <div class="pd-location-text"><strong>Selected location:</strong> <span id="selectedLocation">Click a map marker to view details.</span></div>
     </div>
-
     <div class="pd-panel">
-        <div class="pd-panel-heading">
-            <div>
-                <h2>Alert Centre</h2>
-                <p>Current system information and warnings.</p>
-            </div>
-        </div>
-
-        <div id="alertList">
-            <div class="pd-alert">
-                <strong>System starting</strong>
-                Waiting for the first reading.
-            </div>
-        </div>
+        <div class="pd-panel-heading"><div><h2>Alert Centre</h2><p>Current system information and warnings.</p></div></div>
+        <div id="alertList"><div class="pd-alert"><strong>System starting</strong>Waiting for the first reading.</div></div>
     </div>
-
 </section>
 
 <section class="pd-panel">
-    <div class="pd-panel-heading">
-        <div>
-            <h2>Arduino USB Monitoring</h2>
-            <p>Connect your own Arduino to view its readings privately in this browser.</p>
-        </div>
-        <span class="pd-serial-status" id="serialConnectionStatus">Not connected</span>
-    </div>
-
+    <div class="pd-panel-heading"><div><h2>Arduino USB Monitoring</h2><p>Connect your own Arduino to view its readings privately in this browser.</p></div><span class="pd-serial-status" id="serialConnectionStatus">Not connected</span></div>
     <div class="pd-actions" style="margin-bottom:15px">
-        <button class="pd-button primary" id="connectButton" onclick="connectArduino()">
-            Connect Arduino USB
-        </button>
-        <button class="pd-button danger" id="disconnectButton" onclick="disconnectArduino()" disabled>
-            Disconnect
-        </button>
+        <button class="pd-button primary" id="connectButton" onclick="connectArduino()">Connect Arduino USB</button>
+        <button class="pd-button danger" id="disconnectButton" onclick="disconnectArduino()" disabled>Disconnect</button>
     </div>
-
-    <div class="pd-serial-terminal" id="serialTerminal" aria-live="polite">
-        Arduino USB is not connected.
-    </div>
-
+    <div class="pd-serial-terminal" id="serialTerminal" aria-live="polite">Arduino USB is not connected.</div>
     <div class="pd-location-text">
-        <strong>Privacy:</strong>
-        USB readings are processed in this browser only. They are not sent
-        to the website server or shared with other visitors.
-        <br><br>
-        <strong>Requirements:</strong>
-        Use Chrome or Edge on a computer, connect the Arduino by USB,
-        close Arduino IDE Serial Monitor, and select the Arduino port.
+        <strong>Privacy:</strong> USB readings are processed in this browser only. They are not sent to the website server or shared with other visitors.
+        <br><br><strong>Requirements:</strong> Use Chrome or Edge on a computer, connect the Arduino by USB, close Arduino IDE Serial Monitor, and select the Arduino port.
     </div>
 </section>
 
 <section class="pd-panel">
-    <div class="pd-panel-heading">
-        <div>
-            <h2>Recent Observations</h2>
-            <p>Measurements seen during this browser session.</p>
-        </div>
-    </div>
-
+    <div class="pd-panel-heading"><div><h2>Recent Observations</h2><p>Measurements seen during this browser session.</p></div></div>
     <div class="pd-table-wrap">
         <table class="pd-table">
-            <thead>
-                <tr>
-                    <th>Time</th>
-                    <th>Distance</th>
-                    <th>Road Status</th>
-                    <th>Source</th>
-                </tr>
-            </thead>
-            <tbody id="readingTable">
-                <tr><td colspan="4">Waiting for readings...</td></tr>
-            </tbody>
+            <thead><tr><th>Time</th><th>Distance</th><th>Road Status</th><th>Source</th></tr></thead>
+            <tbody id="readingTable"><tr><td colspan="4">Waiting for readings...</td></tr></tbody>
         </table>
     </div>
 </section>
 
 <section class="pd-panel">
-    <div class="pd-panel-heading">
-        <div>
-            <h2>System Information</h2>
-            <p>About this monitoring prototype.</p>
-        </div>
-    </div>
-
+    <div class="pd-panel-heading"><div><h2>System Information</h2><p>About this monitoring prototype.</p></div></div>
     <div class="pd-two-columns">
-        <div>
-            <strong>Project</strong>
-            <p>SMART POTHOLE DETECTOR SYSTEM</p>
-            <strong>Controller</strong>
-            <p>Arduino Mega 2560</p>
-            <strong>Detection Sensor</strong>
-            <p>HC-SR04 Ultrasonic Sensor</p>
-        </div>
-        <div>
-            <strong>Communication</strong>
-            <p>USB Serial / Browser Web Serial</p>
-            <strong>Developer</strong>
-            <p>Animesh Kumar Sahu</p>
-            <strong>Institution</strong>
-            <p>PM SHRI Kendriya Vidyalaya, Bargarh</p>
-        </div>
+        <div><strong>Project</strong><p>SMART POTHOLE DETECTOR SYSTEM</p><strong>Controller</strong><p>Arduino Mega 2560</p><strong>Detection Sensor</strong><p>HC-SR04 Ultrasonic Sensor</p></div>
+        <div><strong>Communication</strong><p>USB Serial / Browser Web Serial</p><strong>Developer</strong><p>Animesh Kumar Sahu</p><strong>Institution</strong><p>PM SHRI Kendriya Vidyalaya, Bargarh</p></div>
     </div>
-
-    <p style="color:#a9c5e5;font-size:12px;margin-top:20px">
-        Educational prototype only. Sensor measurements indicate possible
-        road surface irregularities and are not certified road inspection results.
-    </p>
+    <p style="color:#a9c5e5;font-size:12px;margin-top:20px">Educational prototype only. Sensor measurements indicate possible road surface irregularities and are not certified road inspection results.</p>
 </section>
 
-<div style="margin-top:22px">
-    <a class="pd-button primary" href="/admin/login" style="display:inline-block;text-decoration:none">
-        Open Administration Panel →
-    </a>
-</div>
-
+<div style="margin-top:22px"><a class="pd-button primary" href="/admin/login" style="display:inline-block;text-decoration:none">Open Administration Panel →</a></div>
 </main>
 
-<footer class="pd-footer">
-    SMART POTHOLE DETECTOR SYSTEM © 2026
-    <br>
-    PM SHRI Kendriya Vidyalaya, Bargarh
-</footer>
+<footer class="pd-footer">SMART POTHOLE DETECTOR SYSTEM © 2026<br>PM SHRI Kendriya Vidyalaya, Bargarh</footer>
 
 <script>
-const REFRESH_INTERVAL = 5000;
-const LOCATION_REFRESH_INTERVAL = 10000;
-const MAX_OBSERVATIONS = 50;
+const REFRESH_INTERVAL=5000;
+const LOCATION_REFRESH_INTERVAL=10000;
+const MAX_OBSERVATIONS=50;
+let observations=[],map=null,locationLayer=null,chart=null;
+let serialPort=null,serialReader=null,serialConnected=false;
+let localUSBActive=false,localSerialBuffer="",refreshPaused=false;
+let serverTimer=null,locationTimer=null,lastLocationFingerprint=null;
 
-let observations = [];
-let map = null;
-let locationLayer = null;
-let chart = null;
-let serialPort = null;
-let serialReader = null;
-let serialConnected = false;
-let localUSBActive = false;
-let localSerialBuffer = "";
-let refreshPaused = false;
-let serverTimer = null;
-let locationTimer = null;
-let lastAdminFingerprint = null;
-
-function nowTime() {
-    return new Date().toLocaleTimeString();
+function nowTime(){return new Date().toLocaleTimeString()}
+function classifyDistance(distance){
+    return distance>7?"Pothole detected":"No pothole detected";
 }
-
-function setConnection(online, message) {
-    document.getElementById("connectionDot").className =
-        "pd-dot " + (online ? "online" : "offline");
-
-    document.getElementById("connectionText").textContent = message;
+function setConnection(online,message){
+    document.getElementById("connectionDot").className="pd-dot "+(online?"online":"offline");
+    document.getElementById("connectionText").textContent=message;
 }
-
-function addTerminalLine(message) {
-    const terminal = document.getElementById("serialTerminal");
-
-    if (terminal.textContent === "Arduino USB is not connected.") {
-        terminal.textContent = "";
-    }
-
-    const line = document.createElement("div");
-    line.className = "pd-serial-line";
-    line.textContent = "[" + nowTime() + "] " + message;
-
+function addTerminalLine(message){
+    const terminal=document.getElementById("serialTerminal");
+    if(terminal.textContent==="Arduino USB is not connected.")terminal.textContent="";
+    const line=document.createElement("div");
+    line.className="pd-serial-line";
+    line.textContent="["+nowTime()+"] "+message;
     terminal.appendChild(line);
-
-    while (terminal.children.length > 100) {
-        terminal.removeChild(terminal.firstChild);
-    }
-
-    terminal.scrollTop = terminal.scrollHeight;
+    while(terminal.children.length>100)terminal.removeChild(terminal.firstChild);
+    terminal.scrollTop=terminal.scrollHeight;
 }
-
-function showAlert(title, message, type = "") {
-    const container = document.getElementById("alertList");
-    const box = document.createElement("div");
-    box.className = "pd-alert " + type;
-
-    const heading = document.createElement("strong");
-    heading.textContent = title;
-
-    const description = document.createElement("span");
-    description.textContent = message;
-
-    box.append(heading, description);
-    container.replaceChildren(box);
+function showAlert(title,message,type=""){
+    const box=document.createElement("div");box.className="pd-alert "+type;
+    const heading=document.createElement("strong");heading.textContent=title;
+    const description=document.createElement("span");description.textContent=message;
+    box.append(heading,description);
+    document.getElementById("alertList").replaceChildren(box);
 }
-
-function addObservation(distance, status, source) {
-    const value = Number(distance);
-
-    if (!Number.isFinite(value) || value <= 0 || value > 400) {
-        return;
-    }
-
-    observations.push({
-        time: nowTime(),
-        distance: value,
-        status: status,
-        source: source
-    });
-
-    if (observations.length > MAX_OBSERVATIONS) {
-        observations.shift();
-    }
-
-    updateStatistics();
-    updateTable();
-    updateChart();
+function addObservation(distance,status,source){
+    const value=Number(distance);
+    if(!Number.isFinite(value)||value<=0||value>400)return;
+    observations.push({time:nowTime(),distance:value,status,source});
+    if(observations.length>MAX_OBSERVATIONS)observations.shift();
+    updateStatistics();updateTable();updateChart();
 }
-
-function updateStatistics() {
-    const values = observations.map(item => item.distance);
-
-    document.getElementById("totalReadings").textContent = values.length;
-
-    if (!values.length) {
-        document.getElementById("minimumDistance").textContent = "--";
-        document.getElementById("maximumDistance").textContent = "--";
-        return;
-    }
-
-    document.getElementById("minimumDistance").textContent =
-        Math.min(...values).toFixed(2) + " cm";
-
-    document.getElementById("maximumDistance").textContent =
-        Math.max(...values).toFixed(2) + " cm";
+function updateStatistics(){
+    const values=observations.map(item=>item.distance);
+    document.getElementById("totalReadings").textContent=values.length;
+    document.getElementById("minimumDistance").textContent=values.length?Math.min(...values).toFixed(2)+" cm":"--";
+    document.getElementById("maximumDistance").textContent=values.length?Math.max(...values).toFixed(2)+" cm":"--";
 }
-
-function updateTable() {
-    const table = document.getElementById("readingTable");
-    table.replaceChildren();
-
-    const recent = observations.slice(-10).reverse();
-
-    if (!recent.length) {
-        const row = table.insertRow();
-        const cell = row.insertCell();
-        cell.colSpan = 4;
-        cell.textContent = "No observations yet.";
-        return;
-    }
-
-    recent.forEach(item => {
-        const row = table.insertRow();
-
-        [
-            item.time,
-            item.distance.toFixed(2) + " cm",
-            item.status,
-            item.source
-        ].forEach((value, index) => {
-            const cell = row.insertCell();
-
-            if (index === 3) {
-                const badge = document.createElement("span");
-                badge.className =
-                    "pd-source" + (value === "USB LOCAL" ? " usb" : "");
-                badge.textContent = value;
-                cell.appendChild(badge);
-            } else {
-                cell.textContent = value;
-            }
+function updateTable(){
+    const table=document.getElementById("readingTable");table.replaceChildren();
+    const recent=observations.slice(-10).reverse();
+    if(!recent.length){const row=table.insertRow();const cell=row.insertCell();cell.colSpan=4;cell.textContent="No observations yet.";return}
+    recent.forEach(item=>{
+        const row=table.insertRow();
+        [item.time,item.distance.toFixed(2)+" cm",item.status,item.source].forEach((value,index)=>{
+            const cell=row.insertCell();
+            if(index===3){const badge=document.createElement("span");badge.className="pd-source"+(value==="USB LOCAL"?" usb":"");badge.textContent=value;cell.appendChild(badge)}
+            else cell.textContent=value;
         });
     });
 }
-
-function updateChart() {
-    if (!chart) return;
-
-    chart.data.labels = observations.map(item => item.time);
-    chart.data.datasets[0].data =
-        observations.map(item => item.distance);
-
+function updateChart(){
+    if(!chart)return;
+    chart.data.labels=observations.map(item=>item.time);
+    chart.data.datasets[0].data=observations.map(item=>item.distance);
     chart.update("none");
 }
-
-const chartCanvas = document.getElementById("distanceChart");
-
-chart = new Chart(chartCanvas, {
-    type: "line",
-    data: {
-        labels: [],
-        datasets: [{
-            label: "Distance (cm)",
-            data: [],
-            borderColor: "#70baff",
-            backgroundColor: "rgba(112,186,255,0.18)",
-            borderWidth: 2,
-            fill: true,
-            tension: 0.25,
-            pointRadius: 3
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {
-                labels: {color:"#dcecff"}
-            }
-        },
-        scales: {
-            y: {
-                beginAtZero: true,
-                title: {
-                    display: true,
-                    text: "Distance (cm)",
-                    color: "#a9c5e5"
-                },
-                ticks: {color:"#a9c5e5"},
-                grid: {color:"rgba(112,186,255,0.15)"}
-            },
-            x: {
-                ticks: {color:"#a9c5e5"},
-                grid: {color:"rgba(112,186,255,0.10)"}
-            }
-        }
-    }
+chart=new Chart(document.getElementById("distanceChart"),{
+    type:"line",
+    data:{labels:[],datasets:[{label:"Distance (cm)",data:[],borderColor:"#70baff",backgroundColor:"rgba(112,186,255,0.18)",borderWidth:2,fill:true,tension:.25,pointRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#dcecff"}}},
+    scales:{y:{beginAtZero:true,title:{display:true,text:"Distance (cm)",color:"#a9c5e5"},ticks:{color:"#a9c5e5"},grid:{color:"rgba(112,186,255,0.15)"}},x:{ticks:{color:"#a9c5e5"},grid:{color:"rgba(112,186,255,0.10)"}}}}
 });
 
-// Public map: only displays saved administrator locations.
-function initializeMap() {
-    map = L.map("pdMap").setView([21.3330, 83.6170], 12);
-
-    L.tileLayer(
-        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap contributors"
-        }
-    ).addTo(map);
-
-    locationLayer = L.layerGroup().addTo(map);
+function initializeMap(){
+    map=L.map("pdMap").setView([21.3330,83.6170],12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+    locationLayer=L.layerGroup().addTo(map);
 }
-
-async function refreshLocations() {
-    try {
-        const response = await fetch("/api/locations", {
-            cache: "no-store"
+async function refreshLocations(){
+    try{
+        const response=await fetch("/api/locations",{cache:"no-store"});
+        if(!response.ok)throw new Error("Could not load locations");
+        const data=await response.json(),locations=data.locations||[];
+        const fingerprint=JSON.stringify(locations);
+        if(fingerprint===lastLocationFingerprint)return;
+        lastLocationFingerprint=fingerprint;locationLayer.clearLayers();
+        const validPoints=[];
+        locations.forEach(location=>{
+            const lat=Number(location.latitude),lon=Number(location.longitude);
+            if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat< -90||lat>90||lon< -180||lon>180)return;
+            const marker=L.marker([lat,lon]);
+            const popup=document.createElement("div");
+            const title=document.createElement("strong");title.textContent=location.location_name||"Pothole location";
+            const description=document.createElement("p");description.textContent=location.description||"No description provided.";
+            const status=document.createElement("p");status.textContent="Road condition: "+location.status;
+            const distance=document.createElement("p");distance.textContent="Sensor distance: "+(location.distance===null?"Not provided":location.distance+" cm");
+            const coordinates=document.createElement("p");coordinates.textContent="GPS: "+lat.toFixed(6)+", "+lon.toFixed(6);
+            popup.append(title,description,status,distance,coordinates);marker.bindPopup(popup);marker.addTo(locationLayer);
+            marker.on("click",()=>{document.getElementById("selectedLocation").textContent=(location.location_name||"Location")+" — "+location.status});
+            validPoints.push([lat,lon]);
         });
+        document.getElementById("locationCount").textContent=validPoints.length+" LOCATIONS";
+        if(validPoints.length===1)map.setView(validPoints[0],15);
+        else if(validPoints.length>1)map.fitBounds(validPoints,{padding:[30,30],maxZoom:15});
+        else document.getElementById("selectedLocation").textContent="No saved pothole locations are available yet.";
+    }catch(error){console.error(error);document.getElementById("locationCount").textContent="UNAVAILABLE"}
+}
+function toggleMapFullscreen(){
+    const element=document.getElementById("pdMap");
+    if(!document.fullscreenElement){
+        if(element.requestFullscreen)element.requestFullscreen().then(()=>setTimeout(()=>map.invalidateSize(),300)).catch(()=>{});
+    }else document.exitFullscreen();
+}
+document.addEventListener("fullscreenchange",()=>{if(map)setTimeout(()=>map.invalidateSize(),300)});
 
-        if (!response.ok) {
-            throw new Error("Could not load locations");
-        }
+async function refreshServerReading(){
+    try{
+        const response=await fetch("/api/latest",{cache:"no-store"});
+        if(!response.ok)throw new Error("Server unavailable");
+        const data=await response.json();
+        setConnection(true,"Website server connected");
+        if(localUSBActive)return;
 
-        const data = await response.json();
-        const locations = data.locations || [];
+        document.getElementById("deviceStatus").textContent=data.distance===null?"Waiting":"Available";
+        document.getElementById("dataSource").textContent=data.source||"NO DATA";
 
-        const fingerprint = JSON.stringify(locations);
+        if(data.distance!==null&&data.distance!==undefined){
+            const distance=Number(data.distance);
+            document.getElementById("distance").textContent=distance.toFixed(2)+" cm";
+            const status=classifyDistance(distance);
+            document.getElementById("roadStatus").textContent=status;
+            document.getElementById("distanceNote").textContent="Administrator-published reading";
 
-        if (fingerprint === lastAdminFingerprint) {
-            return;
-        }
-
-        lastAdminFingerprint = fingerprint;
-        locationLayer.clearLayers();
-
-        const validPoints = [];
-
-        locations.forEach(location => {
-            const lat = Number(location.latitude);
-            const lon = Number(location.longitude);
-
-            if (
-                !Number.isFinite(lat) ||
-                !Number.isFinite(lon) ||
-                lat < -90 || lat > 90 ||
-                lon < -180 || lon > 180
-            ) {
-                return;
+            if(status==="Pothole detected"){
+                showAlert("Pothole detected","The published sensor reading is above 7 cm.","danger");
+            }else{
+                showAlert("No pothole detected","The published sensor reading is 7 cm or below.","success");
             }
-
-            const marker = L.marker([lat, lon]);
-
-            const popup = document.createElement("div");
-            const title = document.createElement("strong");
-            title.textContent = location.location_name || "Pothole location";
-
-            const description = document.createElement("p");
-            description.textContent =
-                location.description || "No description provided.";
-
-            const status = document.createElement("p");
-            status.textContent = "Road condition: " + location.status;
-
-            const distance = document.createElement("p");
-            distance.textContent =
-                "Sensor distance: " +
-                (location.distance === null
-                    ? "Not provided"
-                    : location.distance + " cm");
-
-            const coordinates = document.createElement("p");
-            coordinates.textContent =
-                "GPS: " + lat.toFixed(6) + ", " + lon.toFixed(6);
-
-            popup.append(title, description, status, distance, coordinates);
-            marker.bindPopup(popup);
-            marker.addTo(locationLayer);
-
-            marker.on("click", function() {
-                document.getElementById("selectedLocation").textContent =
-                    location.location_name + " — " + location.status;
-            });
-
-            validPoints.push([lat, lon]);
-        });
-
-        document.getElementById("locationCount").textContent =
-            validPoints.length + " LOCATIONS";
-
-        if (validPoints.length === 1) {
-            map.setView(validPoints[0], 15);
-        } else if (validPoints.length > 1) {
-            map.fitBounds(validPoints, {padding:[30,30], maxZoom:15});
-        } else {
-            document.getElementById("selectedLocation").textContent =
-                "No saved pothole locations are available yet.";
+        }else{
+            document.getElementById("distance").textContent="-- cm";
+            document.getElementById("roadStatus").textContent="Waiting";
+            document.getElementById("distanceNote").textContent="Waiting for a published reading";
+            document.getElementById("dataSource").textContent="NO DATA";
         }
-
-    } catch (error) {
-        console.error(error);
-        document.getElementById("locationCount").textContent =
-            "UNAVAILABLE";
-    }
+        document.getElementById("lastUpdated").textContent=data.updated_at||nowTime();
+    }catch(error){setConnection(false,"Website server connection unavailable");console.error(error)}
 }
 
-function toggleMapFullscreen() {
-    const mapElement = document.getElementById("pdMap");
-
-    if (!document.fullscreenElement) {
-        if (mapElement.requestFullscreen) {
-            mapElement.requestFullscreen().then(() => {
-                setTimeout(() => map.invalidateSize(), 300);
-            }).catch(() => {});
-        }
-    } else {
-        document.exitFullscreen();
+async function connectArduino(){
+    if(!("serial" in navigator)){
+        alert("Web Serial is not supported. Please use Google Chrome or Microsoft Edge on a computer.");return;
     }
-}
-
-document.addEventListener("fullscreenchange", () => {
-    if (map) setTimeout(() => map.invalidateSize(), 300);
-});
-
-// Server-published admin reading.
-// USB readings take priority while this browser is connected.
-async function refreshServerReading() {
-    try {
-        const response = await fetch("/api/latest", {
-            cache: "no-store"
-        });
-
-        if (!response.ok) throw new Error("Server unavailable");
-
-        const data = await response.json();
-
-        setConnection(true, "Website server connected");
-
-        if (localUSBActive) {
-            return;
-        }
-
-        document.getElementById("deviceStatus").textContent =
-            data.distance === null ? "Waiting" : "Available";
-
-        document.getElementById("dataSource").textContent =
-            data.source || "NO DATA";
-
-        if (data.distance !== null && data.distance !== undefined) {
-            document.getElementById("distance").textContent =
-                Number(data.distance).toFixed(2) + " cm";
-
-            document.getElementById("roadStatus").textContent =
-                data.status || "Unknown";
-
-            document.getElementById("distanceNote").textContent =
-                "Administrator-published reading";
-
-            const fingerprint = [
-                data.distance,
-                data.status,
-                data.updated_at
-            ].join("|");
-
-            if (fingerprint !== lastAdminFingerprint) {
-                // Admin reading is displayed in the cards.
-                lastAdminFingerprint = fingerprint;
-            }
-
-            if (data.status === "Possible pothole") {
-                showAlert(
-                    "Possible pothole reported",
-                    "An administrator has published a possible pothole reading.",
-                    "warning"
-                );
-            } else if (data.status === "Needs inspection") {
-                showAlert(
-                    "Inspection required",
-                    "The published road condition needs inspection.",
-                    "danger"
-                );
-            } else {
-                showAlert(
-                    "Road condition update",
-                    "The latest published reading reports a normal road.",
-                    "success"
-                );
-            }
-        } else {
-            document.getElementById("distance").textContent = "-- cm";
-            document.getElementById("roadStatus").textContent =
-                "Waiting";
-            document.getElementById("distanceNote").textContent =
-                "Waiting for a published reading";
-            document.getElementById("dataSource").textContent = "NO DATA";
-        }
-
-        document.getElementById("lastUpdated").textContent =
-            data.updated_at || nowTime();
-
-    } catch (error) {
-        setConnection(false, "Website server connection unavailable");
-        console.error(error);
-    }
-}
-
-// USB serial: all processing happens locally in this page.
-async function connectArduino() {
-    if (!("serial" in navigator)) {
-        alert(
-            "Web Serial is not supported in this browser. " +
-            "Please use Google Chrome or Microsoft Edge on a computer."
-        );
-        return;
-    }
-
-    try {
-        serialPort = await navigator.serial.requestPort();
+    try{
+        serialPort=await navigator.serial.requestPort();
         await serialPort.open({baudRate:9600});
-
-        serialConnected = true;
-        localUSBActive = true;
-
-        document.getElementById("serialConnectionStatus").textContent =
-            "Arduino connected";
-
-        document.getElementById("connectButton").disabled = true;
-        document.getElementById("disconnectButton").disabled = false;
-
-        document.getElementById("deviceStatus").textContent = "USB Online";
-        document.getElementById("dataSource").textContent = "USB LOCAL";
-
+        serialConnected=true;localUSBActive=true;
+        document.getElementById("serialConnectionStatus").textContent="Arduino connected";
+        document.getElementById("connectButton").disabled=true;
+        document.getElementById("disconnectButton").disabled=false;
+        document.getElementById("deviceStatus").textContent="USB Online";
+        document.getElementById("dataSource").textContent="USB LOCAL";
         addTerminalLine("Arduino USB connected at 9600 baud.");
-
         readSerialLoop();
-
-    } catch (error) {
+    }catch(error){
         console.error(error);
-        alert("Could not connect to Arduino: " + error.message);
+        alert("Could not connect to Arduino: "+error.message);
     }
 }
-
-async function readSerialLoop() {
-    if (!serialPort || !serialPort.readable) return;
-
-    serialReader = serialPort.readable.getReader();
-
-    const decoder = new TextDecoder();
-
-    try {
-        while (serialConnected) {
-            const result = await serialReader.read();
-
-            if (result.done) break;
-
-            localSerialBuffer += decoder.decode(result.value, {
-                stream:true
-            });
-
+async function readSerialLoop(){
+    if(!serialPort||!serialPort.readable)return;
+    serialReader=serialPort.readable.getReader();
+    const decoder=new TextDecoder();
+    try{
+        while(serialConnected){
+            const result=await serialReader.read();
+            if(result.done)break;
+            localSerialBuffer+=decoder.decode(result.value,{stream:true});
             let newlineIndex;
-
-            while ((newlineIndex = localSerialBuffer.indexOf("\n")) >= 0) {
-                const line = localSerialBuffer
-                    .slice(0, newlineIndex)
-                    .trim();
-
-                localSerialBuffer =
-                    localSerialBuffer.slice(newlineIndex + 1);
-
-                if (line) processSerialLine(line);
+            while((newlineIndex=localSerialBuffer.indexOf("\n"))>=0){
+                const line=localSerialBuffer.slice(0,newlineIndex).trim();
+                localSerialBuffer=localSerialBuffer.slice(newlineIndex+1);
+                if(line)processSerialLine(line);
             }
         }
-    } catch (error) {
-        if (serialConnected) {
-            addTerminalLine("Serial reading stopped: " + error.message);
-        }
-    } finally {
-        if (serialReader) {
-            try { serialReader.releaseLock(); } catch (e) {}
-            serialReader = null;
-        }
-    }
+    }catch(error){if(serialConnected)addTerminalLine("Serial reading stopped: "+error.message)}
+    finally{if(serialReader){try{serialReader.releaseLock()}catch(e){}serialReader=null}}
 }
-
-function processSerialLine(line) {
+function processSerialLine(line){
     addTerminalLine(line);
-
-    if (line.toUpperCase().includes("NO ECHO")) {
-        document.getElementById("distance").textContent = "-- cm";
-        document.getElementById("roadStatus").textContent = "No echo";
-        document.getElementById("deviceStatus").textContent = "USB Online";
-        document.getElementById("dataSource").textContent = "USB LOCAL";
-        document.getElementById("distanceNote").textContent =
-            "No valid ultrasonic echo received";
-
-        showAlert(
-            "No echo received",
-            "Check the ultrasonic sensor position and wiring.",
-            "warning"
-        );
-
+    if(line.toUpperCase().includes("NO ECHO")){
+        document.getElementById("distance").textContent="-- cm";
+        document.getElementById("roadStatus").textContent="No echo";
+        document.getElementById("deviceStatus").textContent="USB Online";
+        document.getElementById("dataSource").textContent="USB LOCAL";
+        document.getElementById("distanceNote").textContent="No valid ultrasonic echo received";
+        showAlert("No echo received","Check the ultrasonic sensor position and wiring.","warning");
         return;
     }
+    const match=line.match(/DISTANCE\s*:\s*(-?\d+(?:\.\d+)?)/i);
+    if(!match)return;
+    const distance=Number(match[1]);
+    if(!Number.isFinite(distance)||distance<=0||distance>400){addTerminalLine("Invalid distance value.");return}
 
-    const match = line.match(/DISTANCE\s*:\s*(-?\d+(?:\.\d+)?)/i);
+    // CORRECTED RULE: Above 7 cm = Pothole; 7 cm or below = No pothole.
+    const status=classifyDistance(distance);
 
-    if (!match) return;
+    document.getElementById("distance").textContent=distance.toFixed(2)+" cm";
+    document.getElementById("roadStatus").textContent=status;
+    document.getElementById("deviceStatus").textContent="USB Online";
+    document.getElementById("dataSource").textContent="USB LOCAL";
+    document.getElementById("distanceNote").textContent="Private reading from this browser's Arduino";
 
-    const distance = Number(match[1]);
+    addObservation(distance,status,"USB LOCAL");
 
-    if (!Number.isFinite(distance) || distance <= 0 || distance > 400) {
-        addTerminalLine("Invalid distance value.");
-        return;
+    if(distance>7){
+        showAlert("Pothole detected","The local Arduino measurement is above 7 cm.","danger");
+    }else{
+        showAlert("No pothole detected","The local Arduino measurement is 7 cm or below.","success");
     }
-
-    // This is a simple configurable threshold for this prototype.
-    const status = distance <= 7
-        ? "Possible pothole"
-        : "Normal road";
-
-    document.getElementById("distance").textContent =
-        distance.toFixed(2) + " cm";
-
-    document.getElementById("roadStatus").textContent = status;
-    document.getElementById("deviceStatus").textContent = "USB Online";
-    document.getElementById("dataSource").textContent = "USB LOCAL";
-
-    document.getElementById("distanceNote").textContent =
-        "Private reading from this browser's Arduino";
-
-    addObservation(distance, status, "USB LOCAL");
-
-    if (status === "Possible pothole") {
-        showAlert(
-            "Possible road irregularity",
-            "The local Arduino measurement is at or below the configured 7 cm threshold.",
-            "warning"
-        );
-    } else {
-        showAlert(
-            "Sensor reading received",
-            "The local Arduino measurement is above the configured threshold.",
-            "success"
-        );
-    }
-
-    document.getElementById("lastUpdated").textContent = nowTime();
+    document.getElementById("lastUpdated").textContent=nowTime();
 }
 
-async function disconnectArduino() {
-    serialConnected = false;
-    localUSBActive = false;
-
-    try {
-        if (serialReader) {
-            await serialReader.cancel();
-        }
-    } catch (error) {}
-
-    try {
-        if (serialPort) {
-            await serialPort.close();
-        }
-    } catch (error) {}
-
-    serialReader = null;
-    serialPort = null;
-    localSerialBuffer = "";
-
-    document.getElementById("serialConnectionStatus").textContent =
-        "Not connected";
-
-    document.getElementById("connectButton").disabled = false;
-    document.getElementById("disconnectButton").disabled = true;
-
-    document.getElementById("deviceStatus").textContent = "Disconnected";
-    document.getElementById("dataSource").textContent = "SERVER";
-    document.getElementById("serialTerminal").textContent =
-        "Arduino USB disconnected.";
-
-    addTerminalLine("Arduino USB disconnected.");
+async function disconnectArduino(){
+    serialConnected=false;localUSBActive=false;
+    try{if(serialReader)await serialReader.cancel()}catch(error){}
+    try{if(serialPort)await serialPort.close()}catch(error){}
+    serialReader=null;serialPort=null;localSerialBuffer="";
+    document.getElementById("serialConnectionStatus").textContent="Not connected";
+    document.getElementById("connectButton").disabled=false;
+    document.getElementById("disconnectButton").disabled=true;
+    document.getElementById("deviceStatus").textContent="Disconnected";
+    document.getElementById("dataSource").textContent="SERVER";
+    document.getElementById("serialTerminal").textContent="Arduino USB disconnected.";
     refreshServerReading();
 }
-
-// Handle the visitor disconnecting the USB device.
-if ("serial" in navigator) {
-    navigator.serial.addEventListener("disconnect", () => {
-        if (serialConnected) {
-            disconnectArduino();
-        }
-    });
+if("serial" in navigator){
+    navigator.serial.addEventListener("disconnect",()=>{if(serialConnected)disconnectArduino()});
 }
-
-function refreshNow() {
-    refreshServerReading();
-    refreshLocations();
-}
-
-function toggleRefresh() {
-    refreshPaused = !refreshPaused;
-
-    document.getElementById("pauseButton").textContent =
-        refreshPaused ? "Resume Updates" : "Pause Updates";
-
-    if (refreshPaused) {
-        clearInterval(serverTimer);
-        clearInterval(locationTimer);
-    } else {
+function refreshNow(){refreshServerReading();refreshLocations()}
+function toggleRefresh(){
+    refreshPaused=!refreshPaused;
+    document.getElementById("pauseButton").textContent=refreshPaused?"Resume Updates":"Pause Updates";
+    if(refreshPaused){clearInterval(serverTimer);clearInterval(locationTimer)}
+    else{
         refreshNow();
-
-        serverTimer = setInterval(
-            refreshServerReading,
-            REFRESH_INTERVAL
-        );
-
-        locationTimer = setInterval(
-            refreshLocations,
-            LOCATION_REFRESH_INTERVAL
-        );
+        serverTimer=setInterval(refreshServerReading,REFRESH_INTERVAL);
+        locationTimer=setInterval(refreshLocations,LOCATION_REFRESH_INTERVAL);
     }
 }
-
-function exportCSV() {
-    const rows = [
-        ["Time","Distance (cm)","Road Status","Source"]
-    ];
-
-    observations.forEach(item => {
-        rows.push([
-            item.time,
-            item.distance,
-            item.status,
-            item.source
-        ]);
-    });
-
-    const csv = rows.map(row =>
-        row.map(value =>
-            '"' + String(value).replace(/"/g,'""') + '"'
-        ).join(",")
-    ).join("\n");
-
-    const blob = new Blob([csv], {
-        type:"text/csv;charset=utf-8;"
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "pothole-monitoring-observations.csv";
-    link.click();
-
+function exportCSV(){
+    const rows=[["Time","Distance (cm)","Road Status","Source"]];
+    observations.forEach(item=>rows.push([item.time,item.distance,item.status,item.source]));
+    const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;link.download="pothole-monitoring-observations.csv";link.click();
     URL.revokeObjectURL(url);
 }
-
-// Start dashboard
 initializeMap();
 refreshNow();
-
-serverTimer = setInterval(
-    refreshServerReading,
-    REFRESH_INTERVAL
-);
-
-locationTimer = setInterval(
-    refreshLocations,
-    LOCATION_REFRESH_INTERVAL
-);
+serverTimer=setInterval(refreshServerReading,REFRESH_INTERVAL);
+locationTimer=setInterval(refreshLocations,LOCATION_REFRESH_INTERVAL);
 </script>
-
 </body>
 </html>
