@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -322,7 +321,10 @@
                 {% for location in locations %}
                     <option value="{{ location.id }}"
                         {% if active_location_id|string == location.id|string %}selected{% endif %}>
-                        {{ location.location_name or ("Location " ~ location.id) }}
+                        Location {{ location.location_number }}
+                        {% if location.location_name %}
+                            - {{ location.location_name }}
+                        {% endif %}
                     </option>
                 {% endfor %}
             </select>
@@ -351,7 +353,8 @@
 
         <p class="description">
             Click the map to select a location, or enter GPS
-            coordinates manually. All form fields are optional.
+            coordinates manually. All fields except a manually entered
+            location number are optional.
         </p>
 
         <div id="locationMap"></div>
@@ -362,6 +365,26 @@
 
         <form action="/admin/locations/add" method="POST">
             <div class="form-grid">
+
+                <div class="field-full">
+                    <label for="location_number">
+                        Location Number
+                    </label>
+
+                    <input
+                        type="number"
+                        id="location_number"
+                        name="location_number"
+                        min="1"
+                        step="1"
+                        placeholder="Leave blank for automatic numbering"
+                    >
+
+                    <p class="map-help">
+                        Leave this blank to automatically use the smallest
+                        available number. You can also enter your own number.
+                    </p>
+                </div>
 
                 <div class="field-full">
                     <label for="location_name">Location Name</label>
@@ -436,7 +459,12 @@
                     <div class="location-item">
 
                         <div class="location-details">
-                            <h3>{{ location.location_name or "Unnamed location" }}</h3>
+                            <h3>
+                                Location {{ location.location_number }}
+                                {% if location.location_name %}
+                                    - {{ location.location_name }}
+                                {% endif %}
+                            </h3>
 
                             <p>{{ location.description or "No description added." }}</p>
 
@@ -470,7 +498,7 @@
 
                         <form action="/admin/locations/delete/{{ location.id }}"
                               method="POST"
-                              onsubmit="return confirm('Delete this saved pothole location?');">
+                              onsubmit="return confirm('Delete this saved location?');">
                             <button class="danger-button" type="submit">
                                 Delete Location
                             </button>
