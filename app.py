@@ -27,72 +27,23 @@ app.config["SESSION_COOKIE_SECURE"] = (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, "pothole.db")
 
+THRESHOLD_CM = 7.0
+
 
 def get_db():
-    connection = sqlite3.connect(DATABASE)
+    connection = sqlite3.connect(DATABASE, timeout=20)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 
-def migrate_locations_table(connection):
-    """Make name, GPS coordinates and road status optional."""
-    info = connection.execute(
-        "PRAGMA table_info(pothole_locations)"
-    ).fetchall()
-
-    if not info:
-        return
-
-    columns = {row["name"]: row for row in info}
-
-    required_columns = [
-        "location_name", "latitude", "longitude", "status"
-    ]
-
-    needs_migration = any(
-        name in columns and columns[name]["notnull"] == 1
-        for name in required_columns
-    )
-
-    if not needs_migration:
-        return
-
-    connection.execute("""
-        CREATE TABLE pothole_locations_new (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            location_name TEXT DEFAULT '',
-            description TEXT DEFAULT '',
-            latitude REAL,
-            longitude REAL,
-            distance REAL,
-            status TEXT DEFAULT 'Needs inspection',
-            created_at TEXT NOT NULL
-        )
-    """)
-
-    connection.execute("""
-        INSERT INTO pothole_locations_new (
-            id, location_name, description, latitude,
-            longitude, distance, status, created_at
-        )
-        SELECT
-            id,
-            COALESCE(location_name, ''),
-            COALESCE(description, ''),
-            latitude,
-            longitude,
-            distance,
-            COALESCE(status, 'Needs inspection'),
-            created_at
-        FROM pothole_locations
-    """)
-
-    connection.execute("DROP TABLE pothole_locations")
-
-    connection.execute("""
-        ALTER TABLE pothole_locations_new
-        RENAME TO pothole_locations
-    """)
+def column_names(connection, table):
+    return {
+        row["name"]
+        for row in connection.execute(
+            f"PRAGMA table_info({table})"
+        ).fetchall()
+    }
 
 
 def init_db():
@@ -145,7 +96,148 @@ def init_db():
         )
     """)
 
-    migrate_locations_table(connection)
+    # Migrate older databases if their location fields were required.
+    location_info = connection.execute(
+        "PRAGMA table_info(pothole_locations)"
+    ).fetchall()
+
+    location_columns = {
+        row["name"]: row for row in location_info
+    }
+
+    optional_fields = (
+        "location_name",
+        "latitude",
+        "longitude",
+        "status"
+    )
+
+    if any(
+        name in location_columns
+        and location_columns[name]["notnull"] == 1
+        for name in optional_fields
+    ):
+        connection.execute("""
+            CREATE TABLE pothole_locations_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                location_name TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                latitude REAL,
+                longitude REAL,
+                distance REAL,
+                status TEXT DEFAULT 'Needs inspection',
+                created_at TEXT NOT NULL
+            )
+        """)
+
+        old_names = set(location_columns)
+
+        def old_col(name, fallback):
+            return name if name in old_names else fallback
+
+        connection.execute(f"""
+            INSERT INTO pothole_locations_new
+            (
+                id, location_name, description,
+                latitude, longitude, distance,
+                status, created_at
+            )
+            SELECT
+                id,
+                COALESCE({old_col('location_name', "''")}, ''),
+                COALESCE({old_col('description', "''")}, ''),
+                {old_col('latitude', 'NULL')},
+                {old_col('longitude', 'NULL')},
+                {old_col('distance', 'NULL')},
+                COALESCE(
+                    {old_col('status', "'Needs inspection'")},
+                    'Needs inspection'
+                ),
+                COALESCE({old_col('created_at', "''")}, '')
+            FROM pothole_locations
+        """)
+
+        connection.execute(
+            "DROP TABLE pothole_locations"
+        )
+
+        connection.execute("""
+            ALTER TABLE pothole_locations_new
+            RENAME TO pothole_locations
+        """)
+
+    # Add any missing columns safely.
+    columns = column_names(
+        connection,
+        "pothole_locations"
+    )
+
+    if "location_name" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN location_name TEXT DEFAULT ''"
+        )
+
+    if "description" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN description TEXT DEFAULT ''"
+        )
+
+    if "latitude" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN latitude REAL"
+        )
+
+    if "longitude" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN longitude REAL"
+        )
+
+    if "distance" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN distance REAL"
+        )
+
+    if "status" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN status TEXT DEFAULT 'Needs inspection'"
+        )
+
+    if "created_at" not in columns:
+        connection.execute(
+            "ALTER TABLE pothole_locations ADD COLUMN created_at TEXT DEFAULT ''"
+        )
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS app_settings (
+            setting_key TEXT PRIMARY KEY,
+            setting_value TEXT
+        )
+    """)
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS pothole_detections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            location_id INTEGER,
+            location_name TEXT,
+            latitude REAL,
+            longitude REAL,
+            distance REAL NOT NULL,
+            detected_at TEXT NOT NULL
+        )
+    """)
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS device_state (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            pothole_active INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+
+    connection.execute("""
+        INSERT OR IGNORE INTO device_state
+        (id, pothole_active)
+        VALUES (1, 0)
+    """)
 
     admin_count = connection.execute(
         "SELECT COUNT(*) FROM admins"
@@ -155,13 +247,16 @@ def init_db():
         "ADMIN_USERNAME", ""
     ).strip()
 
-    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    admin_password = os.environ.get(
+        "ADMIN_PASSWORD", ""
+    )
 
     if admin_count == 0:
         if admin_username and len(admin_password) >= 12:
             connection.execute(
                 """
-                INSERT INTO admins (username, password_hash)
+                INSERT INTO admins
+                (username, password_hash)
                 VALUES (?, ?)
                 """,
                 (
@@ -169,6 +264,7 @@ def init_db():
                     generate_password_hash(admin_password)
                 )
             )
+
             print("Initial admin account created.")
 
         elif admin_username or admin_password:
@@ -188,7 +284,9 @@ def init_db():
 def create_admin():
     init_db()
 
-    username = click.prompt("Choose admin username").strip()
+    username = click.prompt(
+        "Choose admin username"
+    ).strip()
 
     password = click.prompt(
         "Choose admin password",
@@ -197,7 +295,9 @@ def create_admin():
     )
 
     if not username:
-        raise click.ClickException("Username cannot be empty.")
+        raise click.ClickException(
+            "Username cannot be empty."
+        )
 
     if len(password) < 12:
         raise click.ClickException(
@@ -209,27 +309,38 @@ def create_admin():
     try:
         connection.execute(
             """
-            INSERT INTO admins (username, password_hash)
+            INSERT INTO admins
+            (username, password_hash)
             VALUES (?, ?)
             """,
-            (username, generate_password_hash(password))
+            (
+                username,
+                generate_password_hash(password)
+            )
         )
+
         connection.commit()
 
     except sqlite3.IntegrityError:
-        raise click.ClickException("That username already exists.")
+        raise click.ClickException(
+            "That username already exists."
+        )
 
     finally:
         connection.close()
 
-    click.echo("Admin account created successfully!")
+    click.echo(
+        "Admin account created successfully!"
+    )
 
 
 def admin_required(function):
     @wraps(function)
     def wrapper(*args, **kwargs):
         if "admin_id" not in session:
-            return redirect(url_for("admin_login"))
+            return redirect(
+                url_for("admin_login")
+            )
 
         return function(*args, **kwargs)
 
@@ -237,8 +348,38 @@ def admin_required(function):
 
 
 def optional_number(field_name):
-    value = request.form.get(field_name, "").strip()
+    value = request.form.get(
+        field_name, ""
+    ).strip()
+
     return float(value) if value else None
+
+
+def get_active_location(connection):
+    row = connection.execute(
+        """
+        SELECT setting_value
+        FROM app_settings
+        WHERE setting_key = 'active_location_id'
+        """
+    ).fetchone()
+
+    if not row or not row["setting_value"]:
+        return None
+
+    try:
+        location_id = int(row["setting_value"])
+    except (TypeError, ValueError):
+        return None
+
+    return connection.execute(
+        """
+        SELECT *
+        FROM pothole_locations
+        WHERE id = ?
+        """,
+        (location_id,)
+    ).fetchone()
 
 
 @app.route("/")
@@ -258,29 +399,48 @@ def history_page():
 
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
+
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
+
+        username = request.form.get(
+            "username", ""
+        ).strip()
+
+        password = request.form.get(
+            "password", ""
+        )
 
         connection = get_db()
 
         admin = connection.execute(
-            "SELECT * FROM admins WHERE username = ?",
+            """
+            SELECT *
+            FROM admins
+            WHERE username = ?
+            """,
             (username,)
         ).fetchone()
 
         connection.close()
 
         if admin and check_password_hash(
-            admin["password_hash"], password
+            admin["password_hash"],
+            password
         ):
+
             session.clear()
+
             session["admin_id"] = admin["id"]
+
             session["admin_username"] = admin["username"]
 
-            return redirect(url_for("admin_panel"))
+            return redirect(
+                url_for("admin_panel")
+            )
 
-        flash("Incorrect username or password.")
+        flash(
+            "Incorrect username or password."
+        )
 
     return render_template("login.html")
 
@@ -288,33 +448,53 @@ def admin_login():
 @app.route("/admin")
 @admin_required
 def admin_panel():
+
     connection = get_db()
 
-    locations = connection.execute("""
+    locations = connection.execute(
+        """
         SELECT *
         FROM pothole_locations
         ORDER BY id DESC
-    """).fetchall()
+        """
+    ).fetchall()
+
+    active_location = get_active_location(
+        connection
+    )
 
     connection.close()
 
-    return render_template("admin.html", locations=locations)
+    return render_template(
+        "admin.html",
+        locations=locations,
+        active_location_id=(
+            active_location["id"]
+            if active_location else None
+        )
+    )
 
 
 @app.route("/admin/logout", methods=["POST"])
 @admin_required
 def admin_logout():
+
     session.clear()
-    return redirect(url_for("admin_login"))
+
+    return redirect(
+        url_for("admin_login")
+    )
 
 
 @app.route("/admin/locations/add", methods=["POST"])
 @admin_required
 def add_pothole_location():
+
     connection = None
 
     try:
-        location_name = request.form.get(
+
+        name = request.form.get(
             "location_name", ""
         ).strip()
 
@@ -323,84 +503,161 @@ def add_pothole_location():
         ).strip()
 
         latitude = optional_number("latitude")
+
         longitude = optional_number("longitude")
+
         distance = optional_number("distance")
 
         status_value = request.form.get(
             "status", ""
-        ).strip()
+        ).strip() or "Needs inspection"
 
-        allowed_statuses = [
+        if len(name) > 120:
+            raise ValueError()
+
+        if len(description) > 500:
+            raise ValueError()
+
+        if (latitude is None) != (longitude is None):
+            raise ValueError()
+
+        if latitude is not None and not -90 <= latitude <= 90:
+            raise ValueError()
+
+        if longitude is not None and not -180 <= longitude <= 180:
+            raise ValueError()
+
+        if distance is not None and not 0 < distance <= 400:
+            raise ValueError()
+
+        if status_value not in (
             "Possible pothole",
             "Needs inspection",
             "Normal road"
-        ]
-
-        if len(location_name) > 120:
-            raise ValueError("Location name is too long.")
-
-        if len(description) > 500:
-            raise ValueError("Description is too long.")
-
-        if (latitude is None) != (longitude is None):
-            raise ValueError(
-                "Enter both GPS coordinates or leave both blank."
-            )
-
-        if latitude is not None and not -90 <= latitude <= 90:
-            raise ValueError("Invalid latitude.")
-
-        if longitude is not None and not -180 <= longitude <= 180:
-            raise ValueError("Invalid longitude.")
-
-        if distance is not None and not 0 < distance <= 400:
-            raise ValueError("Invalid sensor distance.")
-
-        if not status_value:
-            status_value = "Needs inspection"
-
-        if status_value not in allowed_statuses:
-            raise ValueError("Invalid road status.")
-
-        created_at = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        ):
+            raise ValueError()
 
         connection = get_db()
 
-        connection.execute("""
-            INSERT INTO pothole_locations (
-                location_name, description, latitude,
-                longitude, distance, status, created_at
+        connection.execute(
+            """
+            INSERT INTO pothole_locations
+            (
+                location_name, description,
+                latitude, longitude, distance,
+                status, created_at
             )
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (
-            location_name,
-            description,
-            latitude,
-            longitude,
-            distance,
-            status_value,
-            created_at
-        ))
+            """,
+            (
+                name,
+                description,
+                latitude,
+                longitude,
+                distance,
+                status_value,
+                datetime.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+        )
 
         connection.commit()
-        flash("Pothole location saved successfully!")
+
+        flash(
+            "Device location saved. Select it below when the detector is at this location."
+        )
 
     except (ValueError, TypeError):
+
         if connection:
             connection.rollback()
 
         flash(
-            "Please check your entries. Enter both GPS coordinates "
-            "together, and keep sensor distance between 0 and 400 cm."
+            "Please check the form. GPS coordinates must be entered together."
         )
 
     finally:
+
         if connection:
             connection.close()
 
-    return redirect(url_for("admin_panel"))
+    return redirect(
+        url_for("admin_panel")
+    )
+
+
+@app.route("/admin/locations/select", methods=["POST"])
+@admin_required
+def select_active_location():
+
+    raw_id = request.form.get(
+        "location_id", ""
+    ).strip()
+
+    connection = get_db()
+
+    try:
+
+        if raw_id:
+
+            location = connection.execute(
+                """
+                SELECT id
+                FROM pothole_locations
+                WHERE id = ?
+                """,
+                (raw_id,)
+            ).fetchone()
+
+            if not location:
+
+                flash(
+                    "That saved location could not be found."
+                )
+
+                return redirect(
+                    url_for("admin_panel")
+                )
+
+            connection.execute(
+                """
+                INSERT INTO app_settings
+                (setting_key, setting_value)
+                VALUES ('active_location_id', ?)
+                ON CONFLICT(setting_key)
+                DO UPDATE SET
+                setting_value = excluded.setting_value
+                """,
+                (str(location["id"]),)
+            )
+
+            flash(
+                "Active detector location updated."
+            )
+
+        else:
+
+            connection.execute(
+                """
+                DELETE FROM app_settings
+                WHERE setting_key = 'active_location_id'
+                """
+            )
+
+            flash(
+                "No active GPS location selected. Sensor detection will still work without map coordinates."
+            )
+
+        connection.commit()
+
+    finally:
+
+        connection.close()
+
+    return redirect(
+        url_for("admin_panel")
+    )
 
 
 @app.route(
@@ -409,57 +666,77 @@ def add_pothole_location():
 )
 @admin_required
 def delete_pothole_location(location_id):
+
     connection = get_db()
 
+    active = get_active_location(connection)
+
     connection.execute(
-        "DELETE FROM pothole_locations WHERE id = ?",
+        """
+        DELETE FROM pothole_locations
+        WHERE id = ?
+        """,
         (location_id,)
     )
 
+    if active and active["id"] == location_id:
+
+        connection.execute(
+            """
+            DELETE FROM app_settings
+            WHERE setting_key = 'active_location_id'
+            """
+        )
+
     connection.commit()
+
     connection.close()
 
-    flash("Pothole location deleted.")
+    flash(
+        "Saved device location deleted. Existing detection records remain."
+    )
 
-    return redirect(url_for("admin_panel"))
+    return redirect(
+        url_for("admin_panel")
+    )
 
 
 @app.route("/admin/publish", methods=["POST"])
 @admin_required
 def publish_manual_reading():
+
     connection = None
 
     try:
+
         distance = optional_number("distance")
+
         latitude = optional_number("latitude")
+
         longitude = optional_number("longitude")
 
         if distance is not None and not 0 < distance <= 400:
-            raise ValueError("Invalid distance.")
+            raise ValueError()
 
         if latitude is not None and not -90 <= latitude <= 90:
-            raise ValueError("Invalid latitude.")
+            raise ValueError()
 
         if longitude is not None and not -180 <= longitude <= 180:
-            raise ValueError("Invalid longitude.")
+            raise ValueError()
 
         if (latitude is None) != (longitude is None):
-            raise ValueError(
-                "Both coordinates are required together."
-            )
+            raise ValueError()
 
         status_value = request.form.get(
             "status", "Normal road"
-        ).strip()
+        ).strip() or "Normal road"
 
-        allowed_statuses = [
+        if status_value not in (
             "Normal road",
             "Possible pothole",
             "Needs inspection"
-        ]
-
-        if status_value not in allowed_statuses:
-            raise ValueError("Invalid road status.")
+        ):
+            raise ValueError()
 
         location_name = request.form.get(
             "location_name", ""
@@ -471,76 +748,103 @@ def publish_manual_reading():
 
         connection = get_db()
 
-        connection.execute("""
+        connection.execute(
+            """
             INSERT OR REPLACE INTO current_reading
-            (id, distance, status, source, latitude,
-             longitude, location_name, updated_at)
-            VALUES (1, ?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
-        """, (
-            distance,
-            status_value,
-            latitude,
-            longitude,
-            location_name,
-            recorded_at
-        ))
-
-        if distance is not None:
-            connection.execute("""
-                INSERT INTO reading_history
-                (distance, status, source, latitude,
-                 longitude, location_name, recorded_at)
-                VALUES (?, ?, 'ADMIN ENTRY', ?, ?, ?, ?)
-            """, (
+            (
+                id, distance, status, source,
+                latitude, longitude,
+                location_name, updated_at
+            )
+            VALUES (
+                1, ?, ?, 'ADMIN ENTRY',
+                ?, ?, ?, ?
+            )
+            """,
+            (
                 distance,
                 status_value,
                 latitude,
                 longitude,
                 location_name,
                 recorded_at
-            ))
+            )
+        )
+
+        if distance is not None:
+
+            connection.execute(
+                """
+                INSERT INTO reading_history
+                (
+                    distance, status, source,
+                    latitude, longitude,
+                    location_name, recorded_at
+                )
+                VALUES (
+                    ?, ?, 'ADMIN ENTRY',
+                    ?, ?, ?, ?
+                )
+                """,
+                (
+                    distance,
+                    status_value,
+                    latitude,
+                    longitude,
+                    location_name,
+                    recorded_at
+                )
+            )
 
         connection.commit()
 
-        if distance is None:
-            flash(
-                "Reading published. No distance was entered, "
-                "so it was not added to numeric history."
-            )
-        else:
-            flash("Reading published and saved in history!")
+        flash(
+            "Dashboard reading published."
+        )
 
     except (ValueError, TypeError):
+
         if connection:
             connection.rollback()
 
         flash(
-            "Please check the distance and GPS values. "
-            "Enter both coordinates together."
+            "Please check the distance and GPS values."
         )
 
     finally:
+
         if connection:
             connection.close()
 
-    return redirect(url_for("admin_panel"))
+    return redirect(
+        url_for("admin_panel")
+    )
 
 
 @app.route("/admin/clear-reading", methods=["POST"])
 @admin_required
 def clear_manual_reading():
+
     connection = get_db()
 
     connection.execute(
-        "DELETE FROM current_reading WHERE id = 1"
+        """
+        DELETE FROM current_reading
+        WHERE id = 1
+        """
     )
 
     connection.commit()
+
     connection.close()
 
-    flash("Current reading cleared. History is preserved.")
+    flash(
+        "Current dashboard reading cleared. Detection history is preserved."
+    )
 
-    return redirect(url_for("admin_panel"))
+    return redirect(
+        url_for("admin_panel")
+    )
 
 
 # ==========================================================
@@ -549,10 +853,6 @@ def clear_manual_reading():
 
 @app.route("/api/device-reading", methods=["POST"])
 def receive_device_reading():
-    """
-    Receive an Arduino reading from the dashboard browser.
-    Attach the latest GPS location saved by the administrator.
-    """
 
     data = request.get_json(silent=True) or {}
 
@@ -560,12 +860,14 @@ def receive_device_reading():
         distance = float(data.get("distance"))
 
     except (TypeError, ValueError):
+
         return jsonify({
             "ok": False,
             "error": "A valid sensor distance is required."
         }), 400
 
     if not 0 < distance <= 400:
+
         return jsonify({
             "ok": False,
             "error": "Distance must be between 0 and 400 cm."
@@ -574,30 +876,34 @@ def receive_device_reading():
     connection = get_db()
 
     try:
-        # Get the newest GPS location saved in Admin Panel.
-        location = connection.execute("""
-            SELECT location_name, latitude, longitude
-            FROM pothole_locations
-            WHERE latitude IS NOT NULL
-              AND longitude IS NOT NULL
-            ORDER BY id DESC
-            LIMIT 1
-        """).fetchone()
 
-        if location is None:
-            return jsonify({
-                "ok": False,
-                "error": (
-                    "No GPS location is saved. Add latitude and "
-                    "longitude in the Admin Panel first."
-                )
-            }), 409
+        location = get_active_location(connection)
 
-        # Detection rule:
-        # More than 7 cm = pothole detected.
-        # 7 cm or less = no pothole detected.
+        latitude = (
+            location["latitude"] if location else None
+        )
+
+        longitude = (
+            location["longitude"] if location else None
+        )
+
+        location_id = (
+            location["id"] if location else None
+        )
+
+        location_name = (
+            (
+                location["location_name"]
+                or f"Device location {location_id}"
+            )
+            if location else None
+        )
+
+        is_pothole = distance > THRESHOLD_CM
+
         status_value = (
-            "Possible pothole" if distance > 7
+            "Possible pothole"
+            if is_pothole
             else "Normal road"
         )
 
@@ -605,52 +911,134 @@ def receive_device_reading():
             "%Y-%m-%d %H:%M:%S"
         )
 
-        location_name = (
-            location["location_name"] or "Saved device location"
-        )
-
-        latitude = location["latitude"]
-        longitude = location["longitude"]
-
-        # Update the latest public reading.
-        connection.execute("""
+        connection.execute(
+            """
             INSERT OR REPLACE INTO current_reading
             (
                 id, distance, status, source,
-                latitude, longitude, location_name, updated_at
+                latitude, longitude,
+                location_name, updated_at
             )
             VALUES (
                 1, ?, ?, 'ARDUINO USB',
                 ?, ?, ?, ?
             )
-        """, (
-            distance,
-            status_value,
-            latitude,
-            longitude,
-            location_name,
-            recorded_at
-        ))
+            """,
+            (
+                distance,
+                status_value,
+                latitude,
+                longitude,
+                location_name,
+                recorded_at
+            )
+        )
 
-        # Save this reading in history.
-        connection.execute("""
+        connection.execute(
+            """
             INSERT INTO reading_history
             (
                 distance, status, source,
-                latitude, longitude, location_name, recorded_at
+                latitude, longitude,
+                location_name, recorded_at
             )
             VALUES (
                 ?, ?, 'ARDUINO USB',
                 ?, ?, ?, ?
             )
-        """, (
-            distance,
-            status_value,
-            latitude,
-            longitude,
-            location_name,
-            recorded_at
-        ))
+            """,
+            (
+                distance,
+                status_value,
+                latitude,
+                longitude,
+                location_name,
+                recorded_at
+            )
+        )
+
+        state = connection.execute(
+            """
+            SELECT pothole_active
+            FROM device_state
+            WHERE id = 1
+            """
+        ).fetchone()
+
+        was_active = (
+            bool(state["pothole_active"])
+            if state else False
+        )
+
+        detection_id = None
+        new_detection = False
+
+        if is_pothole and not was_active:
+
+            cursor = connection.execute(
+                """
+                INSERT INTO pothole_detections
+                (
+                    location_id, location_name,
+                    latitude, longitude,
+                    distance, detected_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    location_id,
+                    location_name,
+                    latitude,
+                    longitude,
+                    distance,
+                    recorded_at
+                )
+            )
+
+            detection_id = cursor.lastrowid
+
+            new_detection = True
+
+            connection.execute(
+                """
+                UPDATE device_state
+                SET pothole_active = 1
+                WHERE id = 1
+                """
+            )
+
+        elif is_pothole:
+
+            connection.execute(
+                """
+                UPDATE device_state
+                SET pothole_active = 1
+                WHERE id = 1
+                """
+            )
+
+            latest = connection.execute(
+                """
+                SELECT id
+                FROM pothole_detections
+                ORDER BY id DESC
+                LIMIT 1
+                """
+            ).fetchone()
+
+            detection_id = (
+                latest["id"] if latest else None
+            )
+
+        else:
+
+            connection.execute(
+                """
+                UPDATE device_state
+                SET pothole_active = 0
+                WHERE id = 1
+                """
+            )
 
         connection.commit()
 
@@ -658,17 +1046,22 @@ def receive_device_reading():
             "ok": True,
             "distance": distance,
             "status": (
-                "Pothole detected" if distance > 7
+                "Pothole detected"
+                if is_pothole
                 else "No pothole detected"
             ),
             "source": "ARDUINO USB",
             "location_name": location_name,
             "latitude": latitude,
             "longitude": longitude,
-            "updated_at": recorded_at
+            "updated_at": recorded_at,
+            "detection_id": detection_id,
+            "new_detection": new_detection,
+            "location_configured": bool(location)
         })
 
     except sqlite3.Error:
+
         connection.rollback()
 
         app.logger.exception(
@@ -681,6 +1074,7 @@ def receive_device_reading():
         }), 500
 
     finally:
+
         connection.close()
 
 
@@ -690,25 +1084,20 @@ def receive_device_reading():
 
 @app.route("/api/latest")
 def get_latest():
+
     connection = get_db()
 
     reading = connection.execute(
-        "SELECT * FROM current_reading WHERE id = 1"
+        """
+        SELECT *
+        FROM current_reading
+        WHERE id = 1
+        """
     ).fetchone()
 
-    if reading is None:
-        # Show the saved device location even before
-        # the first Arduino reading arrives.
-        location = connection.execute("""
-            SELECT location_name, latitude, longitude
-            FROM pothole_locations
-            WHERE latitude IS NOT NULL
-              AND longitude IS NOT NULL
-            ORDER BY id DESC
-            LIMIT 1
-        """).fetchone()
+    connection.close()
 
-        connection.close()
+    if reading is None:
 
         return jsonify({
             "distance": None,
@@ -717,24 +1106,15 @@ def get_latest():
             "source": "NO DATA",
             "time": "--",
             "updated_at": None,
-            "latitude": (
-                location["latitude"] if location else None
-            ),
-            "longitude": (
-                location["longitude"] if location else None
-            ),
-            "location_name": (
-                location["location_name"] or "Saved device location"
-                if location else ""
-            )
+            "latitude": None,
+            "longitude": None,
+            "location_name": ""
         })
-
-    connection.close()
 
     return jsonify({
         "distance": reading["distance"],
         "status": reading["status"],
-        "device": "Manual entry",
+        "device": "Available",
         "source": reading["source"],
         "time": reading["updated_at"],
         "updated_at": reading["updated_at"],
@@ -744,48 +1124,62 @@ def get_latest():
     })
 
 
-@app.route("/api/locations")
-def get_pothole_locations():
+@app.route("/api/detections")
+def get_detections():
+
     connection = get_db()
 
-    # Only GPS locations can be displayed as map pins.
-    locations = connection.execute("""
+    rows = connection.execute(
+        """
         SELECT
-            id, location_name, description,
-            latitude, longitude, distance,
-            status, created_at
-        FROM pothole_locations
-        WHERE latitude IS NOT NULL
-          AND longitude IS NOT NULL
-        ORDER BY id DESC
-    """).fetchall()
+            id, location_name,
+            latitude, longitude,
+            distance, detected_at
+        FROM pothole_detections
+        ORDER BY id ASC
+        """
+    ).fetchall()
 
     connection.close()
 
     return jsonify({
-        "total": len(locations),
-        "locations": [
-            dict(location) for location in locations
+        "total": len(rows),
+        "detections": [
+            dict(row) for row in rows
         ]
+    })
+
+
+# Saved device configurations are not public map markers.
+@app.route("/api/locations")
+def get_pothole_locations():
+
+    return jsonify({
+        "total": 0,
+        "locations": []
     })
 
 
 @app.route("/api/history")
 def get_history():
+
     connection = get_db()
 
     total = connection.execute(
         "SELECT COUNT(*) FROM reading_history"
     ).fetchone()[0]
 
-    readings = connection.execute("""
+    readings = connection.execute(
+        """
         SELECT
             id, distance, status, source,
-            latitude, longitude, location_name, recorded_at
+            latitude, longitude,
+            location_name, recorded_at
         FROM reading_history
         ORDER BY id DESC
         LIMIT 200
-    """).fetchall()
+        """
+    ).fetchall()
 
     connection.close()
 
@@ -800,9 +1194,11 @@ def get_history():
 
 @app.route("/api/statistics")
 def get_statistics():
+
     connection = get_db()
 
-    stats = connection.execute("""
+    stats = connection.execute(
+        """
         SELECT
             COUNT(*) AS total,
 
@@ -824,7 +1220,8 @@ def get_statistics():
             AVG(distance) AS average_distance
 
         FROM reading_history
-    """).fetchone()
+        """
+    ).fetchone()
 
     connection.close()
 
@@ -844,6 +1241,7 @@ def get_statistics():
 
 @app.route("/api/status")
 def status():
+
     return jsonify({
         "project": "SMART POTHOLE DETECTOR SYSTEM",
         "server": "Online"
@@ -855,6 +1253,7 @@ init_db()
 
 
 if __name__ == "__main__":
+
     app.run(
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),
