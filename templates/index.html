@@ -6,658 +6,670 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>SMART POTHOLE DETECTOR SYSTEM | Road Monitoring</title>
-
     <meta name="description" content="A student science and innovation project exploring ultrasonic road monitoring and GPS-based pothole mapping.">
-    <meta name="theme-color" content="#06152b">
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
     <style>
         :root {
-            --page: #06152b;
-            --navy: #041126;
-            --panel: #102d52;
-            --panel-light: #17477e;
-            --blue: #2588e8;
-            --light-blue: #70baff;
-            --text: #ffffff;
-            --muted: #a9c5e5;
-            --line: #24518a;
+            --bg: #071426;
+            --bg2: #0b1d33;
+            --card: #102640;
+            --card2: #132d49;
+            --blue: #2494ff;
+            --cyan: #39d5ff;
+            --white: #f4f8ff;
+            --muted: #a9bbd0;
+            --border: rgba(255,255,255,.10);
         }
 
         * {
+            margin: 0;
+            padding: 0;
             box-sizing: border-box;
         }
 
         html {
             scroll-behavior: smooth;
-            scroll-padding-top: 25px;
         }
 
         body {
-            margin: 0;
-            width: 100%;
-            min-width: 320px;
-            overflow-x: hidden;
-            background: var(--page) !important;
-            color: var(--text) !important;
             font-family: Arial, Helvetica, sans-serif;
+            background: var(--bg);
+            color: var(--white);
+            line-height: 1.6;
+            overflow-x: hidden;
         }
 
-        img {
-            max-width: 100%;
+        a {
+            color: inherit;
+            text-decoration: none;
         }
 
-        /* NAVIGATION */
+        .container {
+            width: min(1180px, 90%);
+            margin: auto;
+        }
+
+        /* NAVBAR */
 
         .navbar {
-            position: relative;
-            z-index: 10;
             width: 100%;
-            min-height: 75px;
-            padding: 16px clamp(18px, 7%, 100px);
+            background: rgba(5, 17, 32, .96);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(12px);
+        }
+
+        .nav-inner {
+            width: min(1250px, 92%);
+            min-height: 76px;
+            margin: auto;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 18px;
-            background: var(--navy) !important;
-            border-bottom: 1px solid var(--line);
+            justify-content: space-between;
+            gap: 25px;
         }
 
         .logo {
-            color: #ffffff !important;
-            text-decoration: none;
-            font-size: clamp(14px, 1.5vw, 17px);
+            font-size: 19px;
             font-weight: 800;
             letter-spacing: .5px;
-            white-space: normal;
+            color: var(--white);
+            white-space: nowrap;
         }
 
-        .navbar nav {
+        .logo span {
+            color: var(--cyan);
+        }
+
+        .nav-links {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-            gap: 12px 25px;
+            gap: 28px;
         }
 
-        .navbar nav a {
-            color: #dcecff !important;
-            text-decoration: none;
-            font-size: 13px;
+        .nav-links a {
+            color: var(--muted);
+            font-size: 14px;
             font-weight: 600;
-            transition: color .2s ease;
-            padding: 5px 0;
+            transition: .2s;
         }
 
-        .navbar nav a:hover {
-            color: var(--light-blue) !important;
+        .nav-links a:hover {
+            color: var(--cyan);
         }
 
-        /* HERO SECTION */
+        .nav-button {
+            background: var(--blue);
+            color: white !important;
+            padding: 11px 19px;
+            border-radius: 8px;
+        }
+
+        .nav-button:hover {
+            background: #0879e5;
+        }
+
+        /* HERO */
 
         .hero {
-            width: 100%;
-            min-height: 610px;
-            padding: clamp(55px, 8vw, 100px) clamp(18px, 7%, 100px);
+            min-height: 590px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: clamp(30px, 5vw, 65px);
+            padding: 75px 0;
             background:
-                radial-gradient(ellipse at 85% 20%, #123b69 0%, transparent 45%),
-                var(--page) !important;
+                radial-gradient(circle at 80% 35%, rgba(36,148,255,.15), transparent 35%),
+                linear-gradient(135deg, #071426, #0b2039);
+        }
+
+        .hero-inner {
+            width: min(1180px, 90%);
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1.05fr .95fr;
+            align-items: center;
+            gap: 65px;
         }
 
         .hero-content {
-            flex: 1.2;
-            min-width: 0;
+            max-width: 620px;
         }
 
-        .tag {
+        .eyebrow {
             display: inline-block;
-            max-width: 100%;
-            padding: 9px 13px;
-            margin-bottom: 20px;
-            border: 1px solid #28629c;
-            border-radius: 4px;
-            background: #102d52;
-            color: var(--light-blue) !important;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1.3px;
-            line-height: 1.6;
+            color: var(--cyan);
+            background: rgba(57,213,255,.09);
+            border: 1px solid rgba(57,213,255,.22);
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 22px;
         }
 
         .hero h1 {
-            max-width: 700px;
-            margin: 0 0 22px;
-            color: #ffffff !important;
-            font-size: clamp(34px, 5vw, 65px);
+            font-size: clamp(36px, 4.2vw, 58px);
             line-height: 1.12;
+            margin-bottom: 22px;
             letter-spacing: -1.5px;
-            overflow-wrap: break-word;
         }
 
         .hero h1 span {
-            display: block;
-            color: var(--light-blue) !important;
+            color: var(--cyan);
         }
 
-        .hero-content > p {
-            max-width: 600px;
-            margin: 0 0 14px;
-            color: var(--muted) !important;
-            font-size: clamp(14px, 1.3vw, 16px);
-            line-height: 1.8;
+        .hero p {
+            color: var(--muted);
+            font-size: 17px;
+            max-width: 570px;
+            margin-bottom: 30px;
         }
 
         .hero-buttons {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 30px;
+            gap: 14px;
         }
 
         .btn {
             display: inline-flex;
-            justify-content: center;
             align-items: center;
-            min-height: 46px;
-            padding: 13px 20px;
-            border-radius: 5px;
-            text-decoration: none;
-            font-size: 13px;
+            justify-content: center;
+            padding: 13px 23px;
+            border-radius: 8px;
+            font-size: 14px;
             font-weight: 700;
-            text-align: center;
-            transition: .2s ease;
+            transition: .2s;
         }
 
-        .btn.primary {
-            background: var(--blue) !important;
-            border: 1px solid var(--blue);
-            color: #ffffff !important;
+        .btn-primary {
+            background: var(--blue);
+            color: white;
         }
 
-        .btn.primary:hover {
-            background: #1472ce !important;
+        .btn-primary:hover {
+            background: #0879e5;
             transform: translateY(-2px);
         }
 
-        .btn.secondary {
-            background: transparent !important;
-            border: 1px solid #4776a9;
-            color: #dcecff !important;
+        .btn-outline {
+            border: 1px solid rgba(255,255,255,.25);
+            color: var(--white);
         }
 
-        .btn.secondary:hover {
-            background: #102d52 !important;
+        .btn-outline:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
         }
 
         .hero-visual {
-            flex: .9;
-            min-width: 0;
             width: 100%;
-            max-width: 520px;
+            min-height: 350px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             position: relative;
         }
 
-        .hero-visual img {
-            display: block;
+        .visual-card {
             width: 100%;
-            height: clamp(220px, 27vw, 340px);
-            object-fit: cover;
-            border: 1px solid #386ba5;
-            border-radius: 7px 7px 0 0;
+            max-width: 510px;
+            min-height: 350px;
+            border-radius: 24px;
+            padding: 28px;
+            background: linear-gradient(145deg, #153858, #0b1b30);
+            border: 1px solid rgba(57,213,255,.2);
+            box-shadow: 0 25px 70px rgba(0,0,0,.35);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
         }
 
-        .visual-caption {
-            padding: 14px 16px;
-            background: #102d52 !important;
-            color: #c5d9f0 !important;
-            font-size: 11px;
-            line-height: 1.7;
-            border: 1px solid var(--line);
-            border-top: 0;
-            border-left: 3px solid var(--light-blue);
-            overflow-wrap: break-word;
+        .sensor-icon {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(57,213,255,.10);
+            border: 2px solid rgba(57,213,255,.45);
+            color: var(--cyan);
+            font-size: 48px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 45px rgba(57,213,255,.12);
         }
 
-        /* COMMON SECTIONS */
-
-        .about,
-        .features {
-            width: 100%;
-            padding: clamp(55px, 7vw, 90px) clamp(18px, 7%, 100px);
-            background: var(--page) !important;
-            color: var(--text) !important;
+        .visual-card h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
         }
 
-        .about {
-            border-top: 1px solid rgba(36,81,138,.5);
-        }
-
-        .section-label {
-            color: var(--light-blue) !important;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            margin-bottom: 13px;
-        }
-
-        .about h2,
-        .features h2 {
-            max-width: 850px;
-            margin: 0 0 25px;
-            color: #ffffff !important;
-            font-size: clamp(25px, 3vw, 36px);
-            line-height: 1.3;
-            overflow-wrap: break-word;
-        }
-
-        .project-intro {
-            max-width: 780px;
+        .visual-card p {
+            color: var(--muted);
+            font-size: 14px;
             margin: 0;
         }
 
-        .project-intro p {
-            color: var(--muted) !important;
-            font-size: 15px;
-            line-height: 1.9;
+        .visual-status {
+            margin-top: 22px;
+            padding: 9px 17px;
+            border-radius: 30px;
+            background: rgba(39,207,137,.12);
+            border: 1px solid rgba(39,207,137,.3);
+            color: #65e6ad;
+            font-size: 12px;
+            font-weight: 700;
         }
 
-        /* TECHNOLOGY CARDS */
+        /* COMMON SECTION */
+
+        section {
+            padding: 85px 0;
+        }
+
+        .section-heading {
+            max-width: 720px;
+            margin: 0 auto 45px;
+            text-align: center;
+        }
+
+        .section-heading .small-title {
+            color: var(--cyan);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .section-heading h2 {
+            font-size: clamp(28px, 3vw, 38px);
+            margin-bottom: 14px;
+        }
+
+        .section-heading p {
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* ABOUT */
+
+        .about {
+            background: #0a1a2d;
+        }
+
+        .about-content {
+            max-width: 950px;
+            margin: auto;
+            text-align: center;
+        }
+
+        .about-content p {
+            color: var(--muted);
+            font-size: 16px;
+            margin-bottom: 17px;
+        }
+
+        /* TECHNOLOGY */
 
         .features {
-            background: #081c35 !important;
+            background: var(--bg);
         }
 
-        .features > p {
-            color: var(--muted) !important;
-            max-width: 650px;
-            line-height: 1.8;
-            font-size: 14px;
-        }
-
-        .features .feature-grid {
-            margin-top: 35px;
+        .feature-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 17px;
+            gap: 24px;
         }
 
         .feature-card {
-            min-width: 0;
-            padding: clamp(18px, 2.2vw, 25px);
-            background: var(--panel) !important;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            transition: transform .2s ease, border-color .2s ease;
+            background: linear-gradient(145deg, var(--card), #0b1c30);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 30px 26px;
+            min-height: 205px;
+            transition: .25s;
         }
 
         .feature-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--light-blue);
+            transform: translateY(-6px);
+            border-color: rgba(57,213,255,.4);
+            box-shadow: 0 15px 35px rgba(0,0,0,.2);
         }
 
         .feature-icon {
-            width: 43px;
-            height: 43px;
-            display: grid;
-            place-items: center;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: rgba(36,148,255,.13);
+            color: var(--cyan);
+            font-size: 23px;
             margin-bottom: 20px;
-            border-radius: 6px;
-            background: #17477e !important;
-            color: #a9d4ff !important;
-            font-size: 13px;
-            font-weight: 800;
         }
 
         .feature-card h3 {
-            margin: 0 0 12px;
-            color: #ffffff !important;
-            font-size: 17px;
-            line-height: 1.4;
+            font-size: 18px;
+            margin-bottom: 10px;
         }
 
         .feature-card p {
-            margin: 0;
-            color: var(--muted) !important;
-            font-size: 13px;
-            line-height: 1.8;
+            color: var(--muted);
+            font-size: 14px;
         }
 
         /* DEVELOPER */
 
-        .developer {
-            width: 100%;
-            max-width: 800px;
-            padding: clamp(20px, 3vw, 28px);
-            background: var(--panel) !important;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            text-align: left;
+        .developer-section {
+            background: #0a1a2d;
         }
 
-        .developer-details {
+        .developer-card {
+            width: 100%;
+            max-width: 900px;
+            margin: auto;
+            padding: 35px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: linear-gradient(145deg, #132d49, #0b1c30);
             display: flex;
             align-items: center;
-            gap: 18px;
-            min-width: 0;
+            gap: 30px;
         }
 
-        .developer-mark {
-            width: 60px;
-            height: 60px;
-            flex-shrink: 0;
-            display: grid;
-            place-items: center;
-            background: #17477e !important;
-            color: #a9d4ff !important;
-            border: 1px solid #386ba5;
-            border-radius: 7px;
-            font-size: 20px;
+        .developer-avatar {
+            width: 100px;
+            height: 100px;
+            min-width: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #061426;
+            font-size: 35px;
             font-weight: 800;
         }
 
-        .developer h3 {
-            margin: 0 0 7px;
-            color: var(--light-blue) !important;
-            font-size: 10px;
-            letter-spacing: 1.2px;
+        .developer-info h2 {
+            font-size: 25px;
+            margin-bottom: 8px;
         }
 
-        .developer h2 {
-            margin: 0 0 6px;
-            color: #ffffff !important;
-            font-size: clamp(17px, 2vw, 21px);
-            overflow-wrap: break-word;
+        .developer-info .role {
+            color: var(--cyan);
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 12px;
         }
 
-        .developer p {
-            color: var(--muted) !important;
-            font-size: 13px;
-            line-height: 1.8;
+        .developer-info p {
+            color: var(--muted);
+            font-size: 14px;
         }
+
+        /* PROJECT NOTE */
 
         .project-note {
             width: 100%;
             max-width: 900px;
-            margin-top: 28px;
-            padding: 19px 22px;
-            background: #102d52 !important;
-            border: 1px solid var(--line);
-            border-left: 3px solid var(--light-blue);
-            border-radius: 5px;
-            color: #c5d9f0 !important;
-            font-size: 13px;
-            line-height: 1.8;
-            text-align: left;
+            margin: 35px auto 0;
+            padding: 25px 28px;
+            border-left: 4px solid var(--cyan);
+            border-radius: 10px;
+            background: rgba(36,148,255,.08);
         }
 
-        .project-note strong {
-            color: #ffffff !important;
+        .project-note h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .project-note p {
+            color: var(--muted);
+            font-size: 14px;
         }
 
         /* FOOTER */
 
         footer {
-            width: 100%;
-            padding: 35px 18px;
-            background: var(--navy) !important;
-            border-top: 1px solid var(--line);
-            text-align: center;
+            padding: 30px 0;
+            background: #04101e;
+            border-top: 1px solid var(--border);
         }
 
-        footer p {
-            margin: 8px 0;
-            color: var(--muted) !important;
-            font-size: 12px;
-            line-height: 1.7;
+        .footer-inner {
+            width: min(1180px, 90%);
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
         }
 
-        footer p:first-child {
-            color: #ffffff !important;
-            font-size: 14px;
-            font-weight: 800;
-            letter-spacing: .7px;
+        .footer-inner p {
+            color: var(--muted);
+            font-size: 13px;
         }
 
-        /* TABLETS */
+        .footer-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer-links a {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .footer-links a:hover {
+            color: var(--cyan);
+        }
+
+        /* TABLET */
 
         @media (max-width: 950px) {
-            .navbar {
-                justify-content: center;
-            }
-
-            .navbar nav {
-                justify-content: center;
+            .hero-inner {
+                grid-template-columns: 1fr 1fr;
+                gap: 35px;
             }
 
             .hero {
-                flex-direction: column;
-                align-items: stretch;
                 min-height: auto;
+                padding: 65px 0;
             }
 
-            .hero-content {
-                width: 100%;
+            .hero h1 {
+                font-size: 42px;
             }
 
-            .hero-visual {
-                width: 100%;
-                max-width: 700px;
-                margin: 0 auto;
+            .visual-card {
+                min-height: 320px;
             }
 
-            .hero-visual img {
-                height: 320px;
-            }
-
-            .features .feature-grid {
+            .feature-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            section {
+                padding: 70px 0;
             }
         }
 
-        /* SMALL TABLETS AND LARGE PHONES */
+        /* SMALL TABLET AND MOBILE */
 
         @media (max-width: 700px) {
-            .navbar {
-                padding: 16px 5%;
-                gap: 14px;
-            }
-
-            .logo {
-                text-align: center;
-            }
-
-            .navbar nav {
-                width: 100%;
-                gap: 10px 18px;
-            }
-
-            .navbar nav a {
-                font-size: 12px;
-            }
-
-            .hero {
-                padding: 55px 6%;
-                gap: 32px;
-            }
-
-            .hero h1 {
-                font-size: clamp(34px, 8vw, 48px);
-            }
-
-            .hero-visual img {
-                height: 260px;
-            }
-
-            .about,
-            .features {
-                padding: 55px 6%;
-            }
-        }
-
-        /* MOBILE PHONES */
-
-        @media (max-width: 520px) {
-            .navbar {
-                padding: 15px 16px;
-            }
-
-            .logo {
-                font-size: 15px;
-                white-space: normal;
-            }
-
-            .navbar nav {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 8px;
-                text-align: center;
-            }
-
-            .navbar nav a {
-                display: block;
-                padding: 10px 5px;
-                background: #102d52;
-                border: 1px solid rgba(36,81,138,.6);
-                border-radius: 5px;
-                font-size: 12px;
-            }
-
-            .hero {
-                padding: 48px 20px;
-                gap: 28px;
-            }
-
-            .tag {
-                font-size: 9px;
-                letter-spacing: .8px;
-            }
-
-            .hero h1 {
-                font-size: clamp(32px, 9vw, 42px);
-                letter-spacing: -1px;
-            }
-
-            .hero-content > p {
-                font-size: 14px;
-            }
-
-            .hero-buttons {
+            .nav-inner {
+                padding: 15px 0;
                 flex-direction: column;
-                align-items: stretch;
-                gap: 11px;
-                margin-top: 24px;
-            }
-
-            .btn {
-                width: 100%;
-                min-height: 48px;
-                padding: 14px 12px;
-            }
-
-            .hero-visual img {
-                height: 220px;
-            }
-
-            .visual-caption {
-                font-size: 10px;
-            }
-
-            .about,
-            .features {
-                padding: 48px 20px;
-            }
-
-            .about h2,
-            .features h2 {
-                font-size: 26px;
-            }
-
-            .project-intro p {
-                font-size: 14px;
-            }
-
-            .features .feature-grid {
-                grid-template-columns: 1fr;
-                gap: 14px;
-            }
-
-            .feature-card {
-                padding: 22px;
-            }
-
-            .developer {
-                padding: 20px;
-            }
-
-            .developer-details {
-                align-items: flex-start;
                 gap: 13px;
             }
 
-            .developer-mark {
-                width: 48px;
-                height: 48px;
-                font-size: 17px;
+            .nav-links {
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 15px 20px;
             }
 
-            .developer h2 {
-                font-size: 18px;
+            .hero-inner {
+                grid-template-columns: 1fr;
+                text-align: center;
+                gap: 40px;
             }
 
-            .developer p {
-                font-size: 12px;
+            .hero-content {
+                margin: auto;
             }
 
-            .project-note {
-                padding: 16px;
-                font-size: 12px;
+            .hero p {
+                margin-left: auto;
+                margin-right: auto;
             }
 
-            footer {
-                padding: 28px 18px;
+            .hero-buttons {
+                justify-content: center;
+            }
+
+            .hero-visual {
+                min-height: 280px;
+            }
+
+            .visual-card {
+                min-height: 280px;
+                max-width: 480px;
+            }
+
+            .developer-card {
+                flex-direction: column;
+                text-align: center;
+                padding: 30px 22px;
+            }
+
+            .footer-inner {
+                flex-direction: column;
+                text-align: center;
             }
         }
 
-        /* VERY SMALL PHONES */
+        /* PHONE */
+
+        @media (max-width: 520px) {
+            .container,
+            .hero-inner,
+            .footer-inner {
+                width: 92%;
+            }
+
+            .logo {
+                font-size: 17px;
+            }
+
+            .nav-links {
+                gap: 12px 15px;
+            }
+
+            .nav-links a {
+                font-size: 12px;
+            }
+
+            .nav-button {
+                padding: 9px 13px;
+            }
+
+            .hero {
+                padding: 55px 0;
+            }
+
+            .hero h1 {
+                font-size: 35px;
+            }
+
+            .hero p {
+                font-size: 15px;
+            }
+
+            .btn {
+                padding: 12px 17px;
+                font-size: 13px;
+            }
+
+            .visual-card {
+                min-height: 250px;
+                padding: 22px;
+            }
+
+            .sensor-icon {
+                width: 90px;
+                height: 90px;
+                font-size: 38px;
+            }
+
+            section {
+                padding: 55px 0;
+            }
+
+            .section-heading {
+                margin-bottom: 30px;
+            }
+
+            .section-heading h2 {
+                font-size: 28px;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .feature-card {
+                min-height: auto;
+                padding: 25px 22px;
+            }
+
+            .developer-card {
+                padding: 25px 18px;
+            }
+
+            .developer-info h2 {
+                font-size: 22px;
+            }
+
+            .project-note {
+                padding: 20px;
+            }
+
+            .footer-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
 
         @media (max-width: 360px) {
             .hero h1 {
                 font-size: 30px;
             }
 
-            .section-label {
-                font-size: 10px;
+            .nav-links {
+                gap: 10px;
             }
 
-            .developer-details {
+            .nav-links a {
+                font-size: 11px;
+            }
+
+            .hero-buttons {
                 flex-direction: column;
             }
 
-            .navbar nav {
-                gap: 7px;
-            }
-        }
-
-        /* REDUCE ANIMATIONS WHEN DEVICE PREFERS IT */
-
-        @media (prefers-reduced-motion: reduce) {
-            html {
-                scroll-behavior: auto;
-            }
-
-            *,
-            *::before,
-            *::after {
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
+            .btn {
+                width: 100%;
             }
         }
     </style>
@@ -665,282 +677,209 @@
 
 <body>
 
-<header class="navbar">
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="logo">SMART <span>POTHOLE</span> DETECTOR</a>
 
-    <a href="/" class="logo">
-        SMART POTHOLE DETECTOR
-    </a>
-
-    <nav>
-        <a href="/">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="#technology">Technology</a>
-        <a href="#about">About</a>
-        <a href="/admin/login">Admin Login</a>
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="#about">About</a>
+                <a href="#technology">Technology</a>
+                <a href="#developer">Developer</a>
+                <a href="/dashboard" class="nav-button">Dashboard</a>
+            </div>
+        </div>
     </nav>
 
-</header>
+    <header class="hero">
+        <div class="hero-inner">
 
-<main>
+            <div class="hero-content">
+                <div class="eyebrow">SCIENCE & INNOVATION PROJECT</div>
 
-    <section class="hero">
+                <h1>
+                    SMART POTHOLE
+                    <span>DETECTOR SYSTEM</span>
+                </h1>
 
-        <div class="hero-content">
+                <p>
+                    An intelligent road monitoring project that uses ultrasonic
+                    sensing technology to detect potholes and support safer roads.
+                </p>
 
-            <div class="tag">
-                STUDENT SCIENCE & INNOVATION PROJECT
+                <div class="hero-buttons">
+                    <a href="/dashboard" class="btn btn-primary">Explore Dashboard</a>
+                    <a href="#about" class="btn btn-outline">Learn More</a>
+                </div>
             </div>
 
-            <h1>
-                SMART POTHOLE
-                <span>DETECTOR SYSTEM</span>
-            </h1>
-
-            <p>
-                Intelligent Road Monitoring & GPS-Based
-                Pothole Detection
-            </p>
-
-            <p>
-                Exploring how ultrasonic sensing and location
-                technology can help identify possible road
-                surface irregularities.
-            </p>
-
-            <div class="hero-buttons">
-
-                <a href="/dashboard" class="btn primary">
-                    Explore Dashboard →
-                </a>
-
-                <a href="#technology" class="btn secondary">
-                    Discover the Technology
-                </a>
-
+            <div class="hero-visual">
+                <div class="visual-card">
+                    <div class="sensor-icon">⌁</div>
+                    <h2>Smart Road Monitoring</h2>
+                    <p>Ultrasonic distance measurement and pothole detection</p>
+                    <div class="visual-status">SYSTEM PROJECT OVERVIEW</div>
+                </div>
             </div>
 
         </div>
-
-        <div class="hero-visual">
-
-            <img
-                src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1100&q=85"
-                alt="Road through a landscape"
-                loading="eager"
-            >
-
-            <div class="visual-caption">
-                ROAD MONITORING · SENSOR TECHNOLOGY · LOCATION MAPPING
-            </div>
-
-        </div>
-
-    </section>
+    </header>
 
     <section class="about" id="about">
+        <div class="container">
 
-        <div class="section-label">
-            01 / PROJECT OVERVIEW
+            <div class="section-heading">
+                <div class="small-title">ABOUT THE PROJECT</div>
+                <h2>Making Roads Safer with Technology</h2>
+                <p>
+                    Understanding road conditions through sensors and smart monitoring.
+                </p>
+            </div>
+
+            <div class="about-content">
+                <p>
+                    The SMART POTHOLE DETECTOR System is a science and innovation
+                    project designed to demonstrate how technology can help identify
+                    potholes on roads.
+                </p>
+
+                <p>
+                    The system uses an ultrasonic sensor to measure the distance
+                    between the sensor and the road surface. When the measured
+                    distance crosses the configured threshold, the system identifies
+                    a possible pothole.
+                </p>
+
+                <p>
+                    The project also includes a web dashboard to display monitoring
+                    information and detected pothole locations.
+                </p>
+            </div>
+
         </div>
-
-        <h2>
-            Engineering a Smarter Approach to Road Monitoring
-        </h2>
-
-        <div class="project-intro">
-
-            <p>
-                SMART POTHOLE DETECTOR SYSTEM is a student
-                science project that explores the use of an
-                ultrasonic sensor to measure the distance
-                between a vehicle-mounted sensor and the road
-                surface.
-            </p>
-
-            <p style="margin-top:15px;">
-                The system is designed to identify possible
-                road depressions and provide alerts. Location
-                information and a web dashboard can help
-                present the observations.
-            </p>
-
-        </div>
-
     </section>
 
     <section class="features" id="technology">
+        <div class="container">
 
-        <div class="section-label">
-            02 / SYSTEM TECHNOLOGY
-        </div>
-
-        <h2>
-            How the System Works
-        </h2>
-
-        <p>
-            The prototype combines sensing, alerts and
-            digital monitoring into one demonstration system.
-        </p>
-
-        <div class="feature-grid">
-
-            <div class="feature-card">
-
-                <div class="feature-icon">01</div>
-
-                <h3>Ultrasonic Detection</h3>
-
+            <div class="section-heading">
+                <div class="small-title">PROJECT TECHNOLOGY</div>
+                <h2>How the System Works</h2>
                 <p>
-                    The HC-SR04 sensor measures the distance
-                    from the sensor to the road surface.
+                    Different technologies work together to demonstrate road monitoring.
                 </p>
-
             </div>
 
-            <div class="feature-card">
+            <div class="feature-grid">
 
-                <div class="feature-icon">02</div>
-
-                <h3>Alert Mechanism</h3>
-
-                <p>
-                    An LED and buzzer provide an indication
-                    when the configured detection condition
-                    is reached.
-                </p>
-
-            </div>
-
-            <div class="feature-card">
-
-                <div class="feature-icon">03</div>
-
-                <h3>GPS Location</h3>
-
-                <p>
-                    Available GPS or location information
-                    can help identify where an observation
-                    was recorded.
-                </p>
-
-            </div>
-
-            <div class="feature-card">
-
-                <div class="feature-icon">04</div>
-
-                <h3>Digital Dashboard</h3>
-
-                <p>
-                    A web interface presents distance
-                    readings, road status and available
-                    project information.
-                </p>
-
-            </div>
-
-            <div class="feature-card">
-
-                <div class="feature-icon">05</div>
-
-                <h3>Microcontroller</h3>
-
-                <p>
-                    The Arduino Mega 2560 acts as the
-                    central controller for the prototype.
-                </p>
-
-            </div>
-
-            <div class="feature-card">
-
-                <div class="feature-icon">06</div>
-
-                <h3>Wireless Communication</h3>
-
-                <p>
-                    The ESP8266 can be used to send
-                    available device readings to the
-                    web application.
-                </p>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <section class="about">
-
-        <div class="section-label">
-            03 / PROJECT DEVELOPMENT
-        </div>
-
-        <h2>
-            Developed By
-        </h2>
-
-        <div class="developer">
-
-            <div class="developer-details">
-
-                <div class="developer-mark">
-                    AS
+                <div class="feature-card">
+                    <div class="feature-icon">⌁</div>
+                    <h3>Ultrasonic Sensor</h3>
+                    <p>
+                        Measures the distance between the sensor and the road surface
+                        using ultrasonic waves.
+                    </p>
                 </div>
 
-                <div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚙</div>
+                    <h3>Arduino Mega 2560</h3>
+                    <p>
+                        Processes sensor readings and applies the configured
+                        pothole detection condition.
+                    </p>
+                </div>
 
-                    <h3>PROJECT DEVELOPER</h3>
+                <div class="feature-card">
+                    <div class="feature-icon">📍</div>
+                    <h3>Location Mapping</h3>
+                    <p>
+                        Displays recorded pothole locations on an interactive
+                        map in the monitoring dashboard.
+                    </p>
+                </div>
 
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Live Dashboard</h3>
+                    <p>
+                        Presents monitoring readings, road conditions and
+                        detection information in one place.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🔔</div>
+                    <h3>Alert System</h3>
+                    <p>
+                        Demonstrates how alerts can help notify users when
+                        a possible pothole is detected.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🌐</div>
+                    <h3>Web Technology</h3>
+                    <p>
+                        Uses a web-based interface to make project monitoring
+                        and information easier to access.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="developer-section" id="developer">
+        <div class="container">
+
+            <div class="section-heading">
+                <div class="small-title">PROJECT DEVELOPER</div>
+                <h2>Meet the Developer</h2>
+                <p>
+                    A student innovation project focused on science and technology.
+                </p>
+            </div>
+
+            <div class="developer-card">
+                <div class="developer-avatar">A</div>
+
+                <div class="developer-info">
                     <h2>Animesh Kumar Sahu</h2>
-
+                    <div class="role">Student Developer</div>
                     <p>
                         PM SHRI Kendriya Vidyalaya, Bargarh
                     </p>
-
+                    <p>
+                        Interested in science, electronics, programming and
+                        developing technology-based solutions.
+                    </p>
                 </div>
-
             </div>
 
-            <p style="margin-top:22px;">
-                A student science and innovation project
-                focused on exploring practical applications
-                of electronics, sensors and web technology.
-            </p>
+            <div class="project-note">
+                <h3>About This Demonstration</h3>
+                <p>
+                    This project is developed for educational and demonstration
+                    purposes. Its purpose is to explore how sensors, electronics
+                    and web technology can be combined for road monitoring.
+                </p>
+            </div>
 
         </div>
-
-        <div class="project-note">
-
-            <strong>Project note:</strong>
-
-            This is an educational prototype. Its sensor
-            readings indicate possible road surface
-            irregularities and should not be treated as
-            certified road inspection results.
-
-        </div>
-
     </section>
 
-</main>
+    <footer>
+        <div class="footer-inner">
+            <p>© 2026 SMART POTHOLE DETECTOR SYSTEM</p>
 
-<footer>
-
-    <p>
-        SMART POTHOLE DETECTOR SYSTEM
-    </p>
-
-    <p>
-        Developed as a Science Exhibition Project · 2026
-    </p>
-
-    <p>
-        PM SHRI Kendriya Vidyalaya, Bargarh
-    </p>
-
-</footer>
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="#about">About</a>
+                <a href="/dashboard">Dashboard</a>
+            </div>
+        </div>
+    </footer>
 
 </body>
 </html>
