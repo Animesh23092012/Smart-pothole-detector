@@ -11,11 +11,10 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <style>
-:root {
-    --page:#06152b;--navy:#041126;--panel:#102d52;
-    --panel-light:#17477e;--blue:#2588e8;--light-blue:#70baff;
-    --text:#fff;--muted:#a9c5e5;--line:#24518a;
-    --green:#39c98a;--red:#ff6677;--orange:#ffb84d;
+:root{
+--page:#06152b;--navy:#041126;--panel:#102d52;--panel-light:#17477e;
+--blue:#2588e8;--light-blue:#70baff;--text:#fff;--muted:#a9c5e5;
+--line:#24518a;--green:#39c98a;--red:#ff6677;--orange:#ffb84d
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-serif}
@@ -44,7 +43,8 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
 .pd-card-label{color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.9px}
 .pd-card-value{margin:15px 0 5px;font-size:27px;font-weight:800;overflow-wrap:anywhere}
 .pd-card-note{color:var(--muted);font-size:12px}
-.pd-accent{border-top:3px solid var(--blue)}.pd-green{border-top:3px solid var(--green)}.pd-orange{border-top:3px solid var(--orange)}.pd-red{border-top:3px solid var(--red)}
+.pd-accent{border-top:3px solid var(--blue)}.pd-green{border-top:3px solid var(--green)}
+.pd-orange{border-top:3px solid var(--orange)}.pd-red{border-top:3px solid var(--red)}
 .pd-panel{margin-top:22px;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
 .pd-panel-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
 .pd-panel-heading h2{margin:0;font-size:19px}
@@ -80,7 +80,13 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
 .pd-serial-status{color:var(--muted);font-size:12px;font-weight:700}
 .pd-footer{padding:25px;background:var(--navy);border-top:1px solid var(--line);color:#aabfda;text-align:center;font-size:12px}
 @media(max-width:1000px){.pd-grid{grid-template-columns:repeat(2,1fr)}.pd-two-columns{grid-template-columns:1fr}}
-@media(max-width:600px){.pd-main{padding:25px 5% 50px}.pd-nav{justify-content:center}.pd-nav-links{justify-content:center;gap:14px}.pd-grid,.pd-stat-grid{grid-template-columns:1fr}.pd-panel{padding:17px}.pd-time{text-align:left}.pd-chart-wrap{height:240px}#pdMap{height:310px}}
+@media(max-width:600px){
+.pd-main{padding:25px 5% 50px}.pd-nav{justify-content:center}
+.pd-nav-links{justify-content:center;gap:14px}
+.pd-grid,.pd-stat-grid{grid-template-columns:1fr}
+.pd-panel{padding:17px}.pd-time{text-align:left}
+.pd-chart-wrap{height:240px}#pdMap{height:310px}
+}
 </style>
 </head>
 
@@ -100,7 +106,7 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
     <div>
         <div class="pd-eyebrow">ROAD INTELLIGENCE / MONITORING</div>
         <h1>Monitoring Centre</h1>
-        <p>Sensor readings, road observations and GPS locations.</p>
+        <p>Live sensor readings, road observations and detected locations.</p>
     </div>
     <div class="pd-time">
         <div>LAST DASHBOARD UPDATE</div>
@@ -143,24 +149,6 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
     </div>
 </section>
 
-<section class="pd-panel" id="activeGpsPanel">
-    <div class="pd-panel-heading">
-        <div>
-            <h2>Active Device Location</h2>
-            <p>Coordinates saved by the administrator and attached to the latest device reading.</p>
-        </div>
-        <span class="pd-source">ADMIN-SAVED GPS</span>
-    </div>
-    <div class="pd-stat-grid">
-        <div class="pd-stat"><span>Location Name</span><strong id="activeLocationName">Waiting</strong></div>
-        <div class="pd-stat"><span>Latitude</span><strong id="activeLatitude">--</strong></div>
-        <div class="pd-stat"><span>Longitude</span><strong id="activeLongitude">--</strong></div>
-    </div>
-    <p class="pd-location-text" id="activeGpsNote">
-        The saved coordinates will appear when a server reading is available.
-    </p>
-</section>
-
 <section class="pd-panel">
     <div class="pd-panel-heading">
         <div>
@@ -192,7 +180,7 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
         <div class="pd-panel-heading">
             <div>
                 <h2>Pothole Location Map</h2>
-                <p>Locations saved by the administrator and the latest detection.</p>
+                <p>Device locations and the latest detected pothole.</p>
             </div>
             <span class="pd-source" id="locationCount">0 LOCATIONS</span>
         </div>
@@ -203,7 +191,7 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
         <div id="pdMap"></div>
         <div class="pd-location-text">
             <strong>Selected location:</strong>
-            <span id="selectedLocation">Click a map marker to view details.</span>
+            <span id="selectedLocation">Waiting for location information.</span>
         </div>
     </div>
 
@@ -227,7 +215,7 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
     <div class="pd-panel-heading">
         <div>
             <h2>Arduino USB Monitoring</h2>
-            <p>Connect the fixed Arduino device to publish readings and its saved GPS location to the public dashboard.</p>
+            <p>Connect the Arduino device to publish live readings.</p>
         </div>
         <span class="pd-serial-status" id="serialConnectionStatus">Not connected</span>
     </div>
@@ -237,15 +225,14 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
         <button class="pd-button danger" id="disconnectButton" onclick="disconnectArduino()" disabled>Disconnect</button>
     </div>
 
-    <div class="pd-serial-terminal" id="serialTerminal" aria-live="polite">
+    <div class="pd-serial-terminal" id="serialTerminal">
         Arduino USB is not connected.
     </div>
 
     <div class="pd-location-text">
         <strong>Public monitoring:</strong>
         When Arduino is connected here, its readings are sent to the website server.
-        The server attaches the latest GPS coordinates saved in the Admin Panel,
-        so visitors can see the latest detection.
+        The latest reading and detected device location are then displayed on the dashboard.
         <br><br>
         <strong>Requirements:</strong>
         Use Chrome or Edge on a computer, connect the Arduino by USB,
@@ -292,7 +279,7 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
         </div>
     </div>
     <p style="color:#a9c5e5;font-size:12px;margin-top:20px">
-        Educational prototype only. Sensor measurements indicate possible road surface irregularities and are not certified road inspection results.
+        Educational prototype using a configured device location. Sensor measurements indicate possible road surface irregularities and are not certified road inspection results.
     </p>
 </section>
 
@@ -337,8 +324,6 @@ function nowTime() {
     return new Date().toLocaleTimeString();
 }
 
-// More than 7 cm = pothole.
-// 7 cm or less = no pothole.
 function classifyDistance(distance) {
     return distance > 7 ? "Pothole detected" : "No pothole detected";
 }
@@ -384,7 +369,6 @@ function showAlert(title, message, type = "") {
 
 function addObservation(distance, status, source) {
     const value = Number(distance);
-
     if (!Number.isFinite(value) || value <= 0 || value > 400) return;
 
     observations.push({
@@ -445,14 +429,6 @@ function updateTable() {
     });
 }
 
-function updateChart() {
-    if (!chart) return;
-
-    chart.data.labels = observations.map(item => item.time);
-    chart.data.datasets[0].data = observations.map(item => item.distance);
-    chart.update("none");
-}
-
 chart = new Chart(document.getElementById("distanceChart"), {
     type: "line",
     data: {
@@ -493,6 +469,13 @@ chart = new Chart(document.getElementById("distanceChart"), {
     }
 });
 
+function updateChart() {
+    if (!chart) return;
+    chart.data.labels = observations.map(item => item.time);
+    chart.data.datasets[0].data = observations.map(item => item.distance);
+    chart.update("none");
+}
+
 // ======================================================
 // MAP
 // ======================================================
@@ -519,10 +502,9 @@ async function refreshLocations() {
         const fingerprint = JSON.stringify(locations);
 
         if (fingerprint === lastLocationFingerprint) return;
-
         lastLocationFingerprint = fingerprint;
-        locationLayer.clearLayers();
 
+        locationLayer.clearLayers();
         const validPoints = [];
 
         locations.forEach(location => {
@@ -538,30 +520,24 @@ async function refreshLocations() {
             const popup = document.createElement("div");
 
             const title = document.createElement("strong");
-            title.textContent = location.location_name || "Pothole location";
+            title.textContent = location.location_name || "Device location";
 
             const description = document.createElement("p");
             description.textContent =
-                location.description || "No description provided.";
-
-            const status = document.createElement("p");
-            status.textContent = "Road condition: " + location.status;
-
-            const distance = document.createElement("p");
-            distance.textContent = "Sensor distance: " +
-                (location.distance === null ? "Not provided" : location.distance + " cm");
+                location.description || "Registered device location.";
 
             const coordinates = document.createElement("p");
             coordinates.textContent =
-                "GPS: " + lat.toFixed(6) + ", " + lon.toFixed(6);
+                "Coordinates: " + lat.toFixed(6) + ", " + lon.toFixed(6);
 
-            popup.append(title, description, status, distance, coordinates);
+            popup.append(title, description, coordinates);
             marker.bindPopup(popup);
             marker.addTo(locationLayer);
 
             marker.on("click", () => {
                 document.getElementById("selectedLocation").textContent =
-                    (location.location_name || "Location") + " — " + location.status;
+                    (location.location_name || "Device location") +
+                    " — " + lat.toFixed(6) + ", " + lon.toFixed(6);
             });
 
             validPoints.push([lat, lon]);
@@ -570,7 +546,7 @@ async function refreshLocations() {
         document.getElementById("locationCount").textContent =
             validPoints.length + " LOCATIONS";
 
-        // Do not move the map away from an active detection marker.
+        // Keep the map focused on the detected location during an active alert.
         if (!detectionMarker) {
             if (validPoints.length === 1) {
                 map.setView(validPoints[0], 15);
@@ -578,7 +554,7 @@ async function refreshLocations() {
                 map.fitBounds(validPoints, { padding: [30, 30], maxZoom: 15 });
             } else {
                 document.getElementById("selectedLocation").textContent =
-                    "No saved pothole locations are available yet.";
+                    "No device locations are available.";
             }
         }
     } catch (error) {
@@ -606,33 +582,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 // ======================================================
-// ACTIVE GPS LOCATION
-// ======================================================
-
-function updateActiveGps(data) {
-    const name = data.location_name || "Not available";
-    const lat = data.latitude;
-    const lon = data.longitude;
-
-    document.getElementById("activeLocationName").textContent = name;
-
-    document.getElementById("activeLatitude").textContent =
-        lat === null || lat === undefined ? "--" : Number(lat).toFixed(6);
-
-    document.getElementById("activeLongitude").textContent =
-        lon === null || lon === undefined ? "--" : Number(lon).toFixed(6);
-
-    if (lat !== null && lat !== undefined && lon !== null && lon !== undefined) {
-        document.getElementById("activeGpsNote").textContent =
-            "These are the exact coordinates saved by the administrator for the fixed device location.";
-    } else {
-        document.getElementById("activeGpsNote").textContent =
-            "No GPS coordinates are attached yet. Save latitude and longitude in the Admin Panel.";
-    }
-}
-
-// ======================================================
-// LIVE POTHOLE ALERT AND GPS MARKER
+// DETECTION LOCATION DISPLAY
 // ======================================================
 
 function updateDetectionDisplay(data) {
@@ -665,7 +615,7 @@ function showPotholeDetection(data) {
 
     const message = document.createElement("p");
     message.textContent =
-        "The sensor has detected a possible pothole. The device location is shown below.";
+        "The sensor has detected a possible pothole. The device location is highlighted on the map.";
 
     const details = document.createElement("div");
     details.className = "pd-detection-details";
@@ -692,9 +642,7 @@ function showPotholeDetection(data) {
         const mapButton = document.createElement("button");
         mapButton.className = "pd-detection-map-button";
         mapButton.textContent = "View Detected Location on Map";
-        mapButton.addEventListener("click", () => {
-            focusDetectionLocation(latitude, longitude);
-        });
+        mapButton.addEventListener("click", focusDetectionLocation);
 
         details.appendChild(mapButton);
 
@@ -708,7 +656,7 @@ function showPotholeDetection(data) {
     } else {
         const missingGPS = document.createElement("div");
         missingGPS.textContent =
-            "GPS coordinates are not available. Please save the device location in the Admin Panel.";
+            "Device coordinates are not available for this reading.";
         details.appendChild(missingGPS);
         clearDetectionMarker();
     }
@@ -744,6 +692,7 @@ function updateDetectionMarker(lat, lon, name, distance, updatedAt) {
     const fingerprint =
         String(updatedAt || "") + "|" + lat.toFixed(6) + "|" + lon.toFixed(6);
 
+    // Do not repeatedly move the map for the same reading.
     if (fingerprint === lastDetectionFingerprint && detectionMarker) return;
 
     lastDetectionFingerprint = fingerprint;
@@ -765,11 +714,12 @@ function updateDetectionMarker(lat, lon, name, distance, updatedAt) {
 
     const coordinates = document.createElement("p");
     coordinates.textContent =
-        "GPS: " + lat.toFixed(6) + ", " + lon.toFixed(6);
+        "Coordinates: " + lat.toFixed(6) + ", " + lon.toFixed(6);
 
     popup.append(heading, location, distanceText, coordinates);
     detectionMarker.bindPopup(popup);
 
+    // Highlight the exact saved device location without changing it.
     map.setView([lat, lon], 17, { animate: true });
     detectionMarker.openPopup();
 
@@ -777,10 +727,11 @@ function updateDetectionMarker(lat, lon, name, distance, updatedAt) {
         name + " — Pothole detected";
 }
 
-function focusDetectionLocation(lat, lon) {
+function focusDetectionLocation() {
     if (!map || !detectionMarker) return;
 
-    map.setView([lat, lon], 18, { animate: true });
+    const position = detectionMarker.getLatLng();
+    map.setView(position, 18, { animate: true });
     detectionMarker.openPopup();
 
     document.getElementById("pdMap").scrollIntoView({
@@ -814,8 +765,6 @@ async function refreshServerReading() {
 
         document.getElementById("dataSource").textContent =
             data.source || "NO DATA";
-
-        updateActiveGps(data);
 
         if (data.distance !== null && data.distance !== undefined) {
             const distance = Number(data.distance);
@@ -897,9 +846,7 @@ async function readSerialLoop() {
                 const line = localSerialBuffer.slice(0, newlineIndex).trim();
                 localSerialBuffer = localSerialBuffer.slice(newlineIndex + 1);
 
-                if (line) {
-                    await processSerialLine(line);
-                }
+                if (line) await processSerialLine(line);
             }
         }
     } catch (error) {
@@ -937,7 +884,6 @@ async function processSerialLine(line) {
         return;
     }
 
-    // Expected Arduino serial format: DISTANCE:8.5
     const match = line.match(/DISTANCE\s*:\s*(-?\d+(?:\.\d+)?)/i);
     if (!match) return;
 
@@ -973,7 +919,6 @@ async function processSerialLine(line) {
             throw new Error(result.error || "The server could not accept this reading.");
         }
 
-        updateActiveGps(result);
         updateDetectionDisplay(result);
 
         document.getElementById("dataSource").textContent = "ARDUINO USB";
@@ -1057,7 +1002,6 @@ function toggleRefresh() {
         clearInterval(locationTimer);
     } else {
         refreshNow();
-
         serverTimer = setInterval(refreshServerReading, REFRESH_INTERVAL);
         locationTimer = setInterval(refreshLocations, LOCATION_REFRESH_INTERVAL);
     }
