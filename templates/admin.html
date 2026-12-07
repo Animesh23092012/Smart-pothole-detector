@@ -6,10 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Control Centre | Smart Pothole Detector</title>
 
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
         :root {
@@ -25,9 +22,7 @@
             --red: #ff6677;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -48,10 +43,7 @@
             border-bottom: 1px solid var(--line);
         }
 
-        .brand {
-            font-size: 15px;
-            font-weight: 800;
-        }
+        .brand { font-size: 15px; font-weight: 800; }
 
         .header-actions {
             display: flex;
@@ -84,18 +76,10 @@
             letter-spacing: 1.5px;
         }
 
-        h1 {
-            margin: 9px 0;
-            font-size: clamp(27px, 4vw, 36px);
-        }
+        h1 { margin: 9px 0; font-size: clamp(27px, 4vw, 36px); }
+        h2 { font-size: 20px; margin: 7px 0; }
 
-        h2 {
-            font-size: 20px;
-            margin: 7px 0;
-        }
-
-        .heading p,
-        .description {
+        .heading p, .description {
             color: var(--muted);
             font-size: 14px;
         }
@@ -108,10 +92,7 @@
             margin-bottom: 23px;
         }
 
-        .description {
-            font-size: 13px;
-            margin-bottom: 22px;
-        }
+        .description { font-size: 13px; margin-bottom: 22px; }
 
         label {
             display: block;
@@ -133,18 +114,13 @@
             font-family: inherit;
         }
 
-        textarea {
-            resize: vertical;
-            min-height: 85px;
-        }
+        textarea { resize: vertical; min-height: 85px; }
 
         input:focus, select:focus, textarea:focus {
             border-color: var(--light-blue);
         }
 
-        input::placeholder, textarea::placeholder {
-            color: #829fbe;
-        }
+        input::placeholder, textarea::placeholder { color: #829fbe; }
 
         .form-grid {
             display: grid;
@@ -152,9 +128,7 @@
             gap: 0 20px;
         }
 
-        .field-full {
-            grid-column: 1 / -1;
-        }
+        .field-full { grid-column: 1 / -1; }
 
         button {
             padding: 12px 20px;
@@ -167,9 +141,7 @@
             cursor: pointer;
         }
 
-        button:hover {
-            background: #1472ce;
-        }
+        button:hover { background: #1472ce; }
 
         .primary-button {
             width: 100%;
@@ -183,13 +155,8 @@
             padding: 8px 14px;
         }
 
-        .danger-button {
-            background: #b83e55;
-        }
-
-        .danger-button:hover {
-            background: #963044;
-        }
+        .danger-button { background: #b83e55; }
+        .danger-button:hover { background: #963044; }
 
         .message {
             background: #103d3a;
@@ -213,9 +180,7 @@
             margin-top: 17px;
         }
 
-        .notice strong {
-            color: var(--light-blue);
-        }
+        .notice strong { color: var(--light-blue); }
 
         #locationMap {
             height: 390px;
@@ -232,10 +197,7 @@
             margin-top: 10px;
         }
 
-        .location-list {
-            display: grid;
-            gap: 14px;
-        }
+        .location-list { display: grid; gap: 14px; }
 
         .location-item {
             background: #081e39;
@@ -249,10 +211,7 @@
             flex-wrap: wrap;
         }
 
-        .location-item h3 {
-            margin: 0 0 6px;
-            font-size: 16px;
-        }
+        .location-item h3 { margin: 0 0 6px; font-size: 16px; }
 
         .location-item p {
             color: var(--muted);
@@ -261,10 +220,7 @@
             overflow-wrap: anywhere;
         }
 
-        .location-details {
-            flex: 1;
-            min-width: 220px;
-        }
+        .location-details { flex: 1; min-width: 220px; }
 
         .empty-state {
             text-align: center;
@@ -272,6 +228,24 @@
             padding: 25px 10px;
             border: 1px dashed #38618e;
             border-radius: 7px;
+        }
+
+        .active-location {
+            background: #081e39;
+            border: 1px solid var(--blue);
+            border-radius: 7px;
+            padding: 18px;
+            margin-top: 18px;
+        }
+
+        .active-location p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .active-label {
+            color: #86efac !important;
+            font-weight: bold;
         }
 
         .admin-footer {
@@ -284,30 +258,12 @@
         }
 
         @media(max-width: 650px) {
-            header {
-                padding: 16px 5%;
-            }
-
-            main {
-                padding: 0 14px 45px;
-                margin-top: 25px;
-            }
-
-            .card {
-                padding: 20px;
-            }
-
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .field-full {
-                grid-column: auto;
-            }
-
-            #locationMap {
-                height: 310px;
-            }
+            header { padding: 16px 5%; }
+            main { padding: 0 14px 45px; margin-top: 25px; }
+            .card { padding: 20px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .field-full { grid-column: auto; }
+            #locationMap { height: 310px; }
         }
     </style>
 </head>
@@ -324,9 +280,7 @@
         <a href="/dashboard">Public Dashboard</a>
 
         <form action="/admin/logout" method="POST">
-            <button class="logout-button" type="submit">
-                Logout
-            </button>
+            <button class="logout-button" type="submit">Logout</button>
         </form>
     </div>
 </header>
@@ -337,7 +291,7 @@
         <div class="eyebrow">SYSTEM MANAGEMENT / ADMINISTRATOR</div>
         <h1>Admin Control Centre</h1>
         <p>
-            Manage pothole locations, GPS coordinates and
+            Manage device locations, GPS coordinates and
             public monitoring information.
         </p>
     </section>
@@ -348,11 +302,51 @@
         {% endfor %}
     {% endwith %}
 
+    <!-- ACTIVE DEVICE LOCATION -->
+
+    <section class="card">
+        <div class="eyebrow">01 / DEVICE CONFIGURATION</div>
+        <h2>Active Device Location</h2>
+
+        <p class="description">
+            Select the location where the Arduino detector is currently operating.
+            Sensor readings will be associated with this selected location.
+        </p>
+
+        <form action="/admin/locations/select" method="POST">
+            <label for="active_location_id">Select Active Location</label>
+
+            <select name="location_id" id="active_location_id">
+                <option value="">No fixed location selected</option>
+
+                {% for location in locations %}
+                    <option value="{{ location.id }}"
+                        {% if active_location_id|string == location.id|string %}selected{% endif %}>
+                        {{ location.location_name or ("Location " ~ location.id) }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button class="primary-button" type="submit">
+                Save Active Location
+            </button>
+        </form>
+
+        <div class="active-location">
+            {% if active_location_id %}
+                <p class="active-label">An active device location is selected.</p>
+                <p>New sensor detections will use this selected location.</p>
+            {% else %}
+                <p>No active location is currently selected.</p>
+                <p>Select a saved location before sending sensor readings.</p>
+            {% endif %}
+        </div>
+    </section>
+
     <!-- ADD POTHOLE LOCATION -->
 
     <section class="card">
-
-        <div class="eyebrow">01 / GPS LOCATION MANAGEMENT</div>
+        <div class="eyebrow">02 / GPS LOCATION MANAGEMENT</div>
         <h2>Add Pothole Location</h2>
 
         <p class="description">
@@ -367,82 +361,45 @@
         </p>
 
         <form action="/admin/locations/add" method="POST">
-
             <div class="form-grid">
 
                 <div class="field-full">
                     <label for="location_name">Location Name</label>
-                    <input
-                        type="text"
-                        id="location_name"
-                        name="location_name"
-                        maxlength="120"
-                        placeholder="Optional location name"
-                    >
+                    <input type="text" id="location_name" name="location_name"
+                           maxlength="120" placeholder="Optional location name">
                 </div>
 
                 <div class="field-full">
                     <label for="description">Location Description</label>
-                    <textarea
-                        id="description"
-                        name="description"
-                        maxlength="500"
-                        placeholder="Optional description..."
-                    ></textarea>
+                    <textarea id="description" name="description"
+                              maxlength="500" placeholder="Optional description..."></textarea>
                 </div>
 
                 <div>
                     <label for="latitude">Latitude</label>
-                    <input
-                        type="number"
-                        id="latitude"
-                        name="latitude"
-                        min="-90"
-                        max="90"
-                        step="any"
-                        placeholder="Optional"
-                    >
+                    <input type="number" id="latitude" name="latitude"
+                           min="-90" max="90" step="any" placeholder="Optional">
                 </div>
 
                 <div>
                     <label for="longitude">Longitude</label>
-                    <input
-                        type="number"
-                        id="longitude"
-                        name="longitude"
-                        min="-180"
-                        max="180"
-                        step="any"
-                        placeholder="Optional"
-                    >
+                    <input type="number" id="longitude" name="longitude"
+                           min="-180" max="180" step="any" placeholder="Optional">
                 </div>
 
                 <div>
                     <label for="distance">Sensor Distance (cm)</label>
-                    <input
-                        type="number"
-                        id="distance"
-                        name="distance"
-                        min="0.1"
-                        max="400"
-                        step="0.1"
-                        placeholder="Optional"
-                    >
+                    <input type="number" id="distance" name="distance"
+                           min="0.1" max="400" step="0.1" placeholder="Optional">
                 </div>
 
                 <div>
                     <label for="status">Road Condition</label>
                     <select id="status" name="status">
                         <option value="">Not specified</option>
-                        <option value="Possible pothole">
-                            Possible pothole
-                        </option>
-                        <option value="Needs inspection">
-                            Needs inspection
-                        </option>
-                        <option value="Normal road">
-                            Normal road
-                        </option>
+                        <option value="Possible pothole">Possible pothole</option>
+                        <option value="Needs inspection">Needs inspection</option>
+                        <option value="Normal road">Normal road</option>
                     </select>
                 </div>
 
@@ -450,48 +407,38 @@
 
             <div class="notice">
                 <strong>GPS INFORMATION:</strong>
-                Coordinates are optional. Enter both latitude and
-                longitude together if you want this location to appear
-                as a pin on the public map.
+                Coordinates are used as the configured device location.
+                Only actual sensor-triggered pothole detections will appear
+                on the public map.
             </div>
 
             <button class="primary-button" type="submit">
                 Save Pothole Location
             </button>
-
         </form>
-
     </section>
 
     <!-- SAVED LOCATIONS -->
 
     <section class="card">
-
-        <div class="eyebrow">02 / SAVED RECORDS</div>
+        <div class="eyebrow">03 / SAVED RECORDS</div>
         <h2>Manage Saved Pothole Locations</h2>
 
         <p class="description">
-            These locations are available to visitors on the public map
-            when GPS coordinates have been provided.
+            These are configured device locations. Only actual pothole
+            detections recorded by the sensor will appear on the public map.
         </p>
 
         <div class="location-list">
 
             {% if locations %}
-
                 {% for location in locations %}
-
                     <div class="location-item">
 
                         <div class="location-details">
+                            <h3>{{ location.location_name or "Unnamed location" }}</h3>
 
-                            <h3>
-                                {{ location.location_name or "Unnamed location" }}
-                            </h3>
-
-                            <p>
-                                {{ location.description or "No description added." }}
-                            </p>
+                            <p>{{ location.description or "No description added." }}</p>
 
                             <p>
                                 GPS:
@@ -503,10 +450,7 @@
                                 {% endif %}
                             </p>
 
-                            <p>
-                                Road condition:
-                                {{ location.status or "Not specified" }}
-                            </p>
+                            <p>Road condition: {{ location.status or "Not specified" }}</p>
 
                             <p>
                                 Sensor distance:
@@ -517,66 +461,51 @@
                                 {% endif %}
                             </p>
 
-                            <p>
-                                Saved: {{ location.created_at }}
-                            </p>
+                            <p>Saved: {{ location.created_at }}</p>
 
+                            {% if active_location_id|string == location.id|string %}
+                                <p class="active-label">Currently selected device location</p>
+                            {% endif %}
                         </div>
 
-                        <form
-                            action="/admin/locations/delete/{{ location.id }}"
-                            method="POST"
-                            onsubmit="return confirm('Delete this saved pothole location?');"
-                        >
+                        <form action="/admin/locations/delete/{{ location.id }}"
+                              method="POST"
+                              onsubmit="return confirm('Delete this saved pothole location?');">
                             <button class="danger-button" type="submit">
                                 Delete Location
                             </button>
                         </form>
 
                     </div>
-
                 {% endfor %}
-
             {% else %}
-
                 <div class="empty-state">
                     No pothole locations have been saved yet.
                 </div>
-
             {% endif %}
 
         </div>
-
     </section>
 
     <!-- MANUAL DASHBOARD READING -->
 
     <section class="card">
-
-        <div class="eyebrow">03 / DASHBOARD DATA</div>
+        <div class="eyebrow">04 / DASHBOARD DATA</div>
         <h2>Publish Dashboard Reading</h2>
 
         <p class="description">
             Publish an administrator-entered reading to the public dashboard.
-            This is separate from each visitor's private USB sensor connection.
+            This is separate from actual Arduino sensor detection events.
             All fields are optional.
         </p>
 
         <form action="/admin/publish" method="POST">
-
             <div class="form-grid">
 
                 <div>
                     <label for="reading_distance">Sensor Distance (cm)</label>
-                    <input
-                        type="number"
-                        id="reading_distance"
-                        name="distance"
-                        min="0.1"
-                        max="400"
-                        step="0.1"
-                        placeholder="Optional"
-                    >
+                    <input type="number" id="reading_distance" name="distance"
+                           min="0.1" max="400" step="0.1" placeholder="Optional">
                 </div>
 
                 <div>
@@ -591,38 +520,20 @@
 
                 <div class="field-full">
                     <label for="reading_location">Location Name</label>
-                    <input
-                        type="text"
-                        id="reading_location"
-                        name="location_name"
-                        placeholder="Optional location name"
-                    >
+                    <input type="text" id="reading_location" name="location_name"
+                           placeholder="Optional location name">
                 </div>
 
                 <div>
                     <label for="reading_latitude">Latitude</label>
-                    <input
-                        type="number"
-                        id="reading_latitude"
-                        name="latitude"
-                        min="-90"
-                        max="90"
-                        step="any"
-                        placeholder="Optional"
-                    >
+                    <input type="number" id="reading_latitude" name="latitude"
+                           min="-90" max="90" step="any" placeholder="Optional">
                 </div>
 
                 <div>
                     <label for="reading_longitude">Longitude</label>
-                    <input
-                        type="number"
-                        id="reading_longitude"
-                        name="longitude"
-                        min="-180"
-                        max="180"
-                        step="any"
-                        placeholder="Optional"
-                    >
+                    <input type="number" id="reading_longitude" name="longitude"
+                           min="-180" max="180" step="any" placeholder="Optional">
                 </div>
 
             </div>
@@ -636,47 +547,38 @@
             <button class="primary-button" type="submit">
                 Publish Dashboard Reading
             </button>
-
         </form>
-
     </section>
 
     <!-- CLEAR CURRENT READING -->
 
     <section class="card">
-
-        <div class="eyebrow">04 / DATA CONTROL</div>
+        <div class="eyebrow">05 / DATA CONTROL</div>
         <h2>Clear Current Reading</h2>
 
         <p class="description">
-            Clear the current dashboard reading. Saved pothole locations
+            Clear the current dashboard reading. Saved device locations
             and historical records will remain unchanged.
         </p>
 
-        <form
-            action="/admin/clear-reading"
-            method="POST"
-            onsubmit="return confirm('Clear the current dashboard reading?');"
-        >
+        <form action="/admin/clear-reading" method="POST"
+              onsubmit="return confirm('Clear the current dashboard reading?');">
             <button class="danger-button" type="submit">
                 Clear Current Reading
             </button>
         </form>
-
     </section>
 
     <!-- PROJECT INFORMATION -->
 
     <section class="card">
-
-        <div class="eyebrow">05 / PROJECT INFORMATION</div>
+        <div class="eyebrow">06 / PROJECT INFORMATION</div>
         <h2>Project Details</h2>
 
         <p><strong>Project:</strong> SMART POTHOLE DETECTOR SYSTEM</p>
         <p><strong>Developer:</strong> Animesh Kumar Sahu</p>
         <p><strong>School:</strong> PM SHRI Kendriya Vidyalaya, Bargarh</p>
         <p><strong>Platform:</strong> Flask Web Application</p>
-
     </section>
 
 </main>
@@ -721,7 +623,7 @@
         }
 
         selectedMarker.bindPopup(
-            "Selected pothole location"
+            "Selected device location"
         ).openPopup();
     }
 
@@ -768,7 +670,6 @@
         updateMarkerFromCoordinates
     );
 
-    // Refresh the map layout after the page loads.
     setTimeout(function() {
         map.invalidateSize();
     }, 300);
