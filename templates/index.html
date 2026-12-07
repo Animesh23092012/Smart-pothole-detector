@@ -8,6 +8,7 @@
     <title>SMART POTHOLE DETECTOR SYSTEM | Road Monitoring</title>
 
     <meta name="description" content="A student science and innovation project exploring ultrasonic road monitoring and GPS-based pothole mapping.">
+    <meta name="theme-color" content="#06152b">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
@@ -30,13 +31,21 @@
 
         html {
             scroll-behavior: smooth;
+            scroll-padding-top: 25px;
         }
 
         body {
             margin: 0;
+            width: 100%;
+            min-width: 320px;
+            overflow-x: hidden;
             background: var(--page) !important;
             color: var(--text) !important;
             font-family: Arial, Helvetica, sans-serif;
+        }
+
+        img {
+            max-width: 100%;
         }
 
         /* NAVIGATION */
@@ -44,13 +53,14 @@
         .navbar {
             position: relative;
             z-index: 10;
+            width: 100%;
             min-height: 75px;
-            padding: 15px 7%;
+            padding: 16px clamp(18px, 7%, 100px);
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 20px;
+            gap: 18px;
             background: var(--navy) !important;
             border-bottom: 1px solid var(--line);
         }
@@ -58,17 +68,18 @@
         .logo {
             color: #ffffff !important;
             text-decoration: none;
-            white-space: nowrap;
-            font-size: 17px;
+            font-size: clamp(14px, 1.5vw, 17px);
             font-weight: 800;
             letter-spacing: .5px;
+            white-space: normal;
         }
 
         .navbar nav {
             display: flex;
             align-items: center;
+            justify-content: flex-end;
             flex-wrap: wrap;
-            gap: 25px;
+            gap: 12px 25px;
         }
 
         .navbar nav a {
@@ -77,6 +88,7 @@
             font-size: 13px;
             font-weight: 600;
             transition: color .2s ease;
+            padding: 5px 0;
         }
 
         .navbar nav a:hover {
@@ -86,12 +98,13 @@
         /* HERO SECTION */
 
         .hero {
+            width: 100%;
             min-height: 610px;
-            padding: 85px 7%;
+            padding: clamp(55px, 8vw, 100px) clamp(18px, 7%, 100px);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 55px;
+            gap: clamp(30px, 5vw, 65px);
             background:
                 radial-gradient(ellipse at 85% 20%, #123b69 0%, transparent 45%),
                 var(--page) !important;
@@ -104,6 +117,7 @@
 
         .tag {
             display: inline-block;
+            max-width: 100%;
             padding: 9px 13px;
             margin-bottom: 20px;
             border: 1px solid #28629c;
@@ -113,15 +127,17 @@
             font-size: 10px;
             font-weight: 800;
             letter-spacing: 1.3px;
+            line-height: 1.6;
         }
 
         .hero h1 {
             max-width: 700px;
             margin: 0 0 22px;
             color: #ffffff !important;
-            font-size: clamp(38px, 5vw, 65px);
+            font-size: clamp(34px, 5vw, 65px);
             line-height: 1.12;
             letter-spacing: -1.5px;
+            overflow-wrap: break-word;
         }
 
         .hero h1 span {
@@ -133,7 +149,7 @@
             max-width: 600px;
             margin: 0 0 14px;
             color: var(--muted) !important;
-            font-size: 16px;
+            font-size: clamp(14px, 1.3vw, 16px);
             line-height: 1.8;
         }
 
@@ -145,12 +161,16 @@
         }
 
         .btn {
-            display: inline-block;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 46px;
             padding: 13px 20px;
             border-radius: 5px;
             text-decoration: none;
             font-size: 13px;
             font-weight: 700;
+            text-align: center;
             transition: .2s ease;
         }
 
@@ -178,6 +198,7 @@
         .hero-visual {
             flex: .9;
             min-width: 0;
+            width: 100%;
             max-width: 520px;
             position: relative;
         }
@@ -185,7 +206,7 @@
         .hero-visual img {
             display: block;
             width: 100%;
-            height: 340px;
+            height: clamp(220px, 27vw, 340px);
             object-fit: cover;
             border: 1px solid #386ba5;
             border-radius: 7px 7px 0 0;
@@ -196,17 +217,19 @@
             background: #102d52 !important;
             color: #c5d9f0 !important;
             font-size: 11px;
-            line-height: 1.6;
+            line-height: 1.7;
             border: 1px solid var(--line);
             border-top: 0;
             border-left: 3px solid var(--light-blue);
+            overflow-wrap: break-word;
         }
 
         /* COMMON SECTIONS */
 
         .about,
         .features {
-            padding: 85px 7%;
+            width: 100%;
+            padding: clamp(55px, 7vw, 90px) clamp(18px, 7%, 100px);
             background: var(--page) !important;
             color: var(--text) !important;
         }
@@ -229,8 +252,9 @@
             max-width: 850px;
             margin: 0 0 25px;
             color: #ffffff !important;
-            font-size: clamp(26px, 3vw, 36px);
+            font-size: clamp(25px, 3vw, 36px);
             line-height: 1.3;
+            overflow-wrap: break-word;
         }
 
         .project-intro {
@@ -266,7 +290,7 @@
 
         .feature-card {
             min-width: 0;
-            padding: 25px;
+            padding: clamp(18px, 2.2vw, 25px);
             background: var(--panel) !important;
             border: 1px solid var(--line);
             border-radius: 8px;
@@ -295,6 +319,7 @@
             margin: 0 0 12px;
             color: #ffffff !important;
             font-size: 17px;
+            line-height: 1.4;
         }
 
         .feature-card p {
@@ -307,8 +332,9 @@
         /* DEVELOPER */
 
         .developer {
+            width: 100%;
             max-width: 800px;
-            padding: 28px;
+            padding: clamp(20px, 3vw, 28px);
             background: var(--panel) !important;
             border: 1px solid var(--line);
             border-radius: 8px;
@@ -319,6 +345,7 @@
             display: flex;
             align-items: center;
             gap: 18px;
+            min-width: 0;
         }
 
         .developer-mark {
@@ -345,7 +372,8 @@
         .developer h2 {
             margin: 0 0 6px;
             color: #ffffff !important;
-            font-size: 21px;
+            font-size: clamp(17px, 2vw, 21px);
+            overflow-wrap: break-word;
         }
 
         .developer p {
@@ -355,6 +383,7 @@
         }
 
         .project-note {
+            width: 100%;
             max-width: 900px;
             margin-top: 28px;
             padding: 19px 22px;
@@ -375,7 +404,8 @@
         /* FOOTER */
 
         footer {
-            padding: 35px 7%;
+            width: 100%;
+            padding: 35px 18px;
             background: var(--navy) !important;
             border-top: 1px solid var(--line);
             text-align: center;
@@ -385,6 +415,7 @@
             margin: 8px 0;
             color: var(--muted) !important;
             font-size: 12px;
+            line-height: 1.7;
         }
 
         footer p:first-child {
@@ -394,17 +425,35 @@
             letter-spacing: .7px;
         }
 
-        /* RESPONSIVE DESIGN */
+        /* TABLETS */
 
         @media (max-width: 950px) {
+            .navbar {
+                justify-content: center;
+            }
+
+            .navbar nav {
+                justify-content: center;
+            }
+
             .hero {
                 flex-direction: column;
-                align-items: flex-start;
+                align-items: stretch;
+                min-height: auto;
+            }
+
+            .hero-content {
+                width: 100%;
             }
 
             .hero-visual {
                 width: 100%;
-                max-width: 650px;
+                max-width: 700px;
+                margin: 0 auto;
+            }
+
+            .hero-visual img {
+                height: 320px;
             }
 
             .features .feature-grid {
@@ -412,35 +461,135 @@
             }
         }
 
-        @media (max-width: 750px) {
+        /* SMALL TABLETS AND LARGE PHONES */
+
+        @media (max-width: 700px) {
             .navbar {
-                justify-content: center;
+                padding: 16px 5%;
+                gap: 14px;
+            }
+
+            .logo {
+                text-align: center;
             }
 
             .navbar nav {
-                justify-content: center;
-                gap: 15px;
+                width: 100%;
+                gap: 10px 18px;
+            }
+
+            .navbar nav a {
+                font-size: 12px;
             }
 
             .hero {
-                padding-top: 65px;
-                padding-bottom: 65px;
-                gap: 35px;
+                padding: 55px 6%;
+                gap: 32px;
+            }
+
+            .hero h1 {
+                font-size: clamp(34px, 8vw, 48px);
             }
 
             .hero-visual img {
-                height: 240px;
+                height: 260px;
             }
 
             .about,
             .features {
-                padding: 65px 6%;
+                padding: 55px 6%;
             }
         }
 
+        /* MOBILE PHONES */
+
         @media (max-width: 520px) {
+            .navbar {
+                padding: 15px 16px;
+            }
+
+            .logo {
+                font-size: 15px;
+                white-space: normal;
+            }
+
+            .navbar nav {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                text-align: center;
+            }
+
+            .navbar nav a {
+                display: block;
+                padding: 10px 5px;
+                background: #102d52;
+                border: 1px solid rgba(36,81,138,.6);
+                border-radius: 5px;
+                font-size: 12px;
+            }
+
+            .hero {
+                padding: 48px 20px;
+                gap: 28px;
+            }
+
+            .tag {
+                font-size: 9px;
+                letter-spacing: .8px;
+            }
+
+            .hero h1 {
+                font-size: clamp(32px, 9vw, 42px);
+                letter-spacing: -1px;
+            }
+
+            .hero-content > p {
+                font-size: 14px;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 11px;
+                margin-top: 24px;
+            }
+
+            .btn {
+                width: 100%;
+                min-height: 48px;
+                padding: 14px 12px;
+            }
+
+            .hero-visual img {
+                height: 220px;
+            }
+
+            .visual-caption {
+                font-size: 10px;
+            }
+
+            .about,
+            .features {
+                padding: 48px 20px;
+            }
+
+            .about h2,
+            .features h2 {
+                font-size: 26px;
+            }
+
+            .project-intro p {
+                font-size: 14px;
+            }
+
             .features .feature-grid {
                 grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .feature-card {
+                padding: 22px;
             }
 
             .developer {
@@ -449,23 +598,72 @@
 
             .developer-details {
                 align-items: flex-start;
+                gap: 13px;
             }
 
-            .hero-buttons {
+            .developer-mark {
+                width: 48px;
+                height: 48px;
+                font-size: 17px;
+            }
+
+            .developer h2 {
+                font-size: 18px;
+            }
+
+            .developer p {
+                font-size: 12px;
+            }
+
+            .project-note {
+                padding: 16px;
+                font-size: 12px;
+            }
+
+            footer {
+                padding: 28px 18px;
+            }
+        }
+
+        /* VERY SMALL PHONES */
+
+        @media (max-width: 360px) {
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            .section-label {
+                font-size: 10px;
+            }
+
+            .developer-details {
                 flex-direction: column;
-                align-items: flex-start;
             }
 
-            .btn {
-                text-align: center;
+            .navbar nav {
+                gap: 7px;
+            }
+        }
+
+        /* REDUCE ANIMATIONS WHEN DEVICE PREFERS IT */
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
             }
         }
     </style>
 </head>
 
 <body>
-
-<!-- NAVIGATION -->
 
 <header class="navbar">
 
@@ -483,10 +681,7 @@
 
 </header>
 
-
 <main>
-
-    <!-- HERO SECTION -->
 
     <section class="hero">
 
@@ -526,12 +721,12 @@
 
         </div>
 
-
         <div class="hero-visual">
 
             <img
                 src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1100&q=85"
                 alt="Road through a landscape"
+                loading="eager"
             >
 
             <div class="visual-caption">
@@ -541,9 +736,6 @@
         </div>
 
     </section>
-
-
-    <!-- ABOUT PROJECT -->
 
     <section class="about" id="about">
 
@@ -576,9 +768,6 @@
 
     </section>
 
-
-    <!-- TECHNOLOGY -->
-
     <section class="features" id="technology">
 
         <div class="section-label">
@@ -609,7 +798,6 @@
 
             </div>
 
-
             <div class="feature-card">
 
                 <div class="feature-icon">02</div>
@@ -623,7 +811,6 @@
                 </p>
 
             </div>
-
 
             <div class="feature-card">
 
@@ -639,7 +826,6 @@
 
             </div>
 
-
             <div class="feature-card">
 
                 <div class="feature-icon">04</div>
@@ -654,7 +840,6 @@
 
             </div>
 
-
             <div class="feature-card">
 
                 <div class="feature-icon">05</div>
@@ -667,7 +852,6 @@
                 </p>
 
             </div>
-
 
             <div class="feature-card">
 
@@ -686,9 +870,6 @@
         </div>
 
     </section>
-
-
-    <!-- DEVELOPER -->
 
     <section class="about">
 
@@ -730,7 +911,6 @@
 
         </div>
 
-
         <div class="project-note">
 
             <strong>Project note:</strong>
@@ -745,9 +925,6 @@
     </section>
 
 </main>
-
-
-<!-- FOOTER -->
 
 <footer>
 
