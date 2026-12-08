@@ -40,6 +40,10 @@ class DBConnection:
     def rollback(self): self.raw.rollback()
     def close(self): self.raw.close()
 
+def get_db():
+    return DBConnection()
+
+
 def init_db():
     """Create the application's PostgreSQL tables if they do not exist."""
     connection = get_db()
