@@ -1,6 +1,7 @@
 
 import os
-import sqlite3
+import psycopg2
+from psycopg2.extras import DictCursor
 from datetime import datetime
 from functools import wraps
 
@@ -24,260 +25,79 @@ app.config["SESSION_COOKIE_SECURE"] = (
     os.environ.get("COOKIE_SECURE", "0") == "1"
 )
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.path.join(BASE_DIR, "pothole.db")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is not configured. Set it in the environment before starting the app.")
 
-THRESHOLD_CM = 7.0
-
+class DBConnection:
+    def __init__(self):
+        self.raw = psycopg2.connect(DATABASE_URL, cursor_factory=DictCursor, connect_timeout=10)
+    def execute(self, query, params=None):
+        cursor = self.raw.cursor()
+        cursor.execute(query.replace("?", "%s"), params)
+        return cursor
+    def commit(self): self.raw.commit()
+    def rollback(self): self.raw.rollback()
+    def close(self): self.raw.close()
 
 def get_db():
-    connection = sqlite3.connect(DATABASE, timeout=20)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    return connection
-
-
-def column_names(connection, table):
-    return {
-        row["name"]
-        for row in connection.execute(
-            f"PRAGMA table_info({table})"
-        ).fetchall()
-    }
+    return DBConnection()
 
 
 def init_db():
+    """Create the application's PostgreSQL tables if they do not exist."""
     connection = get_db()
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS admins (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL
-        )
-    """)
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS current_reading (
+    try:
+        connection.execute("""CREATE TABLE IF NOT EXISTS admins (
+            id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL)""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS current_reading (
+            id INTEGER PRIMARY KEY CHECK (id = 1), distance DOUBLE PRECISION,
+            status TEXT, source TEXT, latitude DOUBLE PRECISION,
+            longitude DOUBLE PRECISION, location_name TEXT, updated_at TEXT)""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS reading_history (
+            id SERIAL PRIMARY KEY, distance DOUBLE PRECISION NOT NULL,
+            status TEXT NOT NULL, source TEXT NOT NULL,
+            latitude DOUBLE PRECISION, longitude DOUBLE PRECISION,
+            location_name TEXT, recorded_at TEXT NOT NULL)""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS pothole_locations (
+            id SERIAL PRIMARY KEY, location_name TEXT DEFAULT '',
+            description TEXT DEFAULT '', latitude DOUBLE PRECISION,
+            longitude DOUBLE PRECISION, distance DOUBLE PRECISION,
+            status TEXT DEFAULT 'Needs inspection', created_at TEXT NOT NULL)""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS app_settings (
+            setting_key TEXT PRIMARY KEY, setting_value TEXT)""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS pothole_detections (
+            id SERIAL PRIMARY KEY, location_id INTEGER, location_name TEXT,
+            latitude DOUBLE PRECISION, longitude DOUBLE PRECISION,
+            distance DOUBLE PRECISION NOT NULL, detected_at TEXT NOT NULL)""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS device_state (
             id INTEGER PRIMARY KEY CHECK (id = 1),
-            distance REAL,
-            status TEXT,
-            source TEXT,
-            latitude REAL,
-            longitude REAL,
-            location_name TEXT,
-            updated_at TEXT
-        )
-    """)
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS reading_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            distance REAL NOT NULL,
-            status TEXT NOT NULL,
-            source TEXT NOT NULL,
-            latitude REAL,
-            longitude REAL,
-            location_name TEXT,
-            recorded_at TEXT NOT NULL
-        )
-    """)
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS pothole_locations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            location_name TEXT DEFAULT '',
-            description TEXT DEFAULT '',
-            latitude REAL,
-            longitude REAL,
-            distance REAL,
-            status TEXT DEFAULT 'Needs inspection',
-            created_at TEXT NOT NULL
-        )
-    """)
-
-    # Migrate older databases if their location fields were required.
-    location_info = connection.execute(
-        "PRAGMA table_info(pothole_locations)"
-    ).fetchall()
-
-    location_columns = {
-        row["name"]: row for row in location_info
-    }
-
-    optional_fields = (
-        "location_name",
-        "latitude",
-        "longitude",
-        "status"
-    )
-
-    if any(
-        name in location_columns
-        and location_columns[name]["notnull"] == 1
-        for name in optional_fields
-    ):
-        connection.execute("""
-            CREATE TABLE pothole_locations_new (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                location_name TEXT DEFAULT '',
-                description TEXT DEFAULT '',
-                latitude REAL,
-                longitude REAL,
-                distance REAL,
-                status TEXT DEFAULT 'Needs inspection',
-                created_at TEXT NOT NULL
-            )
-        """)
-
-        old_names = set(location_columns)
-
-        def old_col(name, fallback):
-            return name if name in old_names else fallback
-
-        connection.execute(f"""
-            INSERT INTO pothole_locations_new
-            (
-                id, location_name, description,
-                latitude, longitude, distance,
-                status, created_at
-            )
-            SELECT
-                id,
-                COALESCE({old_col('location_name', "''")}, ''),
-                COALESCE({old_col('description', "''")}, ''),
-                {old_col('latitude', 'NULL')},
-                {old_col('longitude', 'NULL')},
-                {old_col('distance', 'NULL')},
-                COALESCE(
-                    {old_col('status', "'Needs inspection'")},
-                    'Needs inspection'
-                ),
-                COALESCE({old_col('created_at', "''")}, '')
-            FROM pothole_locations
-        """)
-
-        connection.execute(
-            "DROP TABLE pothole_locations"
-        )
-
-        connection.execute("""
-            ALTER TABLE pothole_locations_new
-            RENAME TO pothole_locations
-        """)
-
-    # Add any missing columns safely.
-    columns = column_names(
-        connection,
-        "pothole_locations"
-    )
-
-    if "location_name" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN location_name TEXT DEFAULT ''"
-        )
-
-    if "description" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN description TEXT DEFAULT ''"
-        )
-
-    if "latitude" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN latitude REAL"
-        )
-
-    if "longitude" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN longitude REAL"
-        )
-
-    if "distance" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN distance REAL"
-        )
-
-    if "status" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN status TEXT DEFAULT 'Needs inspection'"
-        )
-
-    if "created_at" not in columns:
-        connection.execute(
-            "ALTER TABLE pothole_locations ADD COLUMN created_at TEXT DEFAULT ''"
-        )
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS app_settings (
-            setting_key TEXT PRIMARY KEY,
-            setting_value TEXT
-        )
-    """)
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS pothole_detections (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            location_id INTEGER,
-            location_name TEXT,
-            latitude REAL,
-            longitude REAL,
-            distance REAL NOT NULL,
-            detected_at TEXT NOT NULL
-        )
-    """)
-
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS device_state (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            pothole_active INTEGER NOT NULL DEFAULT 0
-        )
-    """)
-
-    connection.execute("""
-        INSERT OR IGNORE INTO device_state
-        (id, pothole_active)
-        VALUES (1, 0)
-    """)
-
-    admin_count = connection.execute(
-        "SELECT COUNT(*) FROM admins"
-    ).fetchone()[0]
-
-    admin_username = os.environ.get(
-        "ADMIN_USERNAME", ""
-    ).strip()
-
-    admin_password = os.environ.get(
-        "ADMIN_PASSWORD", ""
-    )
-
-    if admin_count == 0:
-        if admin_username and len(admin_password) >= 12:
-            connection.execute(
-                """
-                INSERT INTO admins
-                (username, password_hash)
-                VALUES (?, ?)
-                """,
-                (
-                    admin_username,
-                    generate_password_hash(admin_password)
+            pothole_active INTEGER NOT NULL DEFAULT 0)""")
+        connection.execute("""INSERT INTO device_state (id, pothole_active)
+            VALUES (1, 0) ON CONFLICT (id) DO NOTHING""")
+        admin_count = connection.execute(
+            "SELECT COUNT(*) AS count FROM admins"
+        ).fetchone()["count"]
+        admin_username = os.environ.get("ADMIN_USERNAME", "").strip()
+        admin_password = os.environ.get("ADMIN_PASSWORD", "")
+        if admin_count == 0:
+            if admin_username and len(admin_password) >= 12:
+                connection.execute(
+                    "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
+                    (admin_username, generate_password_hash(admin_password))
                 )
-            )
-
-            print("Initial admin account created.")
-
-        elif admin_username or admin_password:
-            print("WARNING: Admin credentials are incomplete.")
-
-        else:
-            print(
-                "No admin account configured. "
-                "Set ADMIN_USERNAME and ADMIN_PASSWORD."
-            )
-
-    connection.commit()
-    connection.close()
+                print("Initial admin account created.")
+            elif admin_username or admin_password:
+                print("WARNING: Admin credentials are incomplete.")
+            else:
+                print("No admin account configured. Set ADMIN_USERNAME and ADMIN_PASSWORD.")
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 @app.cli.command("create-admin")
@@ -321,7 +141,7 @@ def create_admin():
 
         connection.commit()
 
-    except sqlite3.IntegrityError:
+    except psycopg2.IntegrityError:
         raise click.ClickException(
             "That username already exists."
         )
@@ -750,7 +570,7 @@ def publish_manual_reading():
 
         connection.execute(
             """
-            INSERT OR REPLACE INTO current_reading
+            INSERT INTO current_reading
             (
                 id, distance, status, source,
                 latitude, longitude,
@@ -760,6 +580,11 @@ def publish_manual_reading():
                 1, ?, ?, 'ADMIN ENTRY',
                 ?, ?, ?, ?
             )
+            ON CONFLICT (id) DO UPDATE SET
+                distance=EXCLUDED.distance, status=EXCLUDED.status,
+                source=EXCLUDED.source, latitude=EXCLUDED.latitude,
+                longitude=EXCLUDED.longitude, location_name=EXCLUDED.location_name,
+                updated_at=EXCLUDED.updated_at
             """,
             (
                 distance,
@@ -913,7 +738,7 @@ def receive_device_reading():
 
         connection.execute(
             """
-            INSERT OR REPLACE INTO current_reading
+            INSERT INTO current_reading
             (
                 id, distance, status, source,
                 latitude, longitude,
@@ -923,6 +748,11 @@ def receive_device_reading():
                 1, ?, ?, 'ARDUINO USB',
                 ?, ?, ?, ?
             )
+            ON CONFLICT (id) DO UPDATE SET
+                distance=EXCLUDED.distance, status=EXCLUDED.status,
+                source=EXCLUDED.source, latitude=EXCLUDED.latitude,
+                longitude=EXCLUDED.longitude, location_name=EXCLUDED.location_name,
+                updated_at=EXCLUDED.updated_at
             """,
             (
                 distance,
@@ -984,6 +814,7 @@ def receive_device_reading():
                     distance, detected_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?)
+                RETURNING id
                 """,
                 (
                     location_id,
@@ -995,7 +826,7 @@ def receive_device_reading():
                 )
             )
 
-            detection_id = cursor.lastrowid
+            detection_id = cursor.fetchone()["id"]
 
             new_detection = True
 
@@ -1060,7 +891,7 @@ def receive_device_reading():
             "location_configured": bool(location)
         })
 
-    except sqlite3.Error:
+    except psycopg2.Error:
 
         connection.rollback()
 
