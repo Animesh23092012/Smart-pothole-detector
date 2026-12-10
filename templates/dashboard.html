@@ -1170,7 +1170,7 @@ function toggleRefresh() {
         clearInterval(serverTimer);
     } else {
         refreshNow();
-        serverTimer = setInterval(refreshServerReading, REFRESH_INTERVAL);
+        serverTimer = setInterval(refreshNow, REFRESH_INTERVAL);
     }
 }
 
@@ -1205,7 +1205,7 @@ function exportCSV() {
 initializeMap();
 refreshNow();
 
-serverTimer = setInterval(refreshServerReading, REFRESH_INTERVAL);
+serverTimer = setInterval(refreshNow, REFRESH_INTERVAL);
 
 </script>
 </body>
