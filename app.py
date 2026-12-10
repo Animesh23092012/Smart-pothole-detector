@@ -871,6 +871,7 @@ def clear_detection_history():
         connection = get_db()
         cursor = connection.execute("DELETE FROM pothole_detections")
         deleted_count = cursor.rowcount
+        connection.execute("UPDATE device_state SET pothole_active = 0 WHERE id = 1")
         connection.commit()
         return jsonify({
             "ok": True,
