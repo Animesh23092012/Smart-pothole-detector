@@ -572,7 +572,7 @@ function addDetectionMarker(detection) {
 
     const location = document.createElement("p");
     location.textContent =
-        "Location: " + (detection.location_name || "Device location");
+        "Location: " + (detection.location_name || "Saved device location");
 
     const distance = document.createElement("p");
     distance.textContent =
@@ -626,7 +626,19 @@ function renderDetectionHistory() {
 
         const location = document.createElement("div");
         location.textContent =
-            "Location: " + (detection.location_name || "Device location");
+            "Location: " + (detection.location_name || "Saved device location");
+
+        const coordinates = document.createElement("div");
+        const hasCoordinates = detection.latitude !== null && detection.latitude !== undefined &&
+            detection.longitude !== null && detection.longitude !== undefined;
+        if (hasCoordinates && Number.isFinite(Number(detection.latitude)) &&
+            Number.isFinite(Number(detection.longitude))) {
+            coordinates.textContent =
+                "Latitude: " + Number(detection.latitude).toFixed(6) +
+                " | Longitude: " + Number(detection.longitude).toFixed(6);
+        } else {
+            coordinates.textContent = "Coordinates: Not available";
+        }
 
         const distance = document.createElement("div");
         distance.textContent =
@@ -636,7 +648,7 @@ function renderDetectionHistory() {
         time.textContent =
             "Detected: " + (detection.detected_at || "Time unavailable");
 
-        item.append(title, location, distance, time);
+        item.append(title, location, coordinates, distance, time);
 
         const button = document.createElement("button");
         button.className = "pd-button";
@@ -768,7 +780,7 @@ function showPotholeDetection(data) {
 
     const location = document.createElement("div");
     location.textContent =
-        "Location: " + (data.location_name || "Not available");
+        "Location: " + (data.location_name || "Saved device location");
 
     const distance = document.createElement("div");
     distance.textContent =
