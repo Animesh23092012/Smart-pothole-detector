@@ -572,7 +572,7 @@ function addDetectionMarker(detection) {
 
     const location = document.createElement("p");
     location.textContent =
-        "Location: " + (detection.location_name || "Saved device location");
+        "Location: " + (detection.location_name || "Location not available");
 
     const distance = document.createElement("p");
     distance.textContent =
@@ -626,7 +626,7 @@ function renderDetectionHistory() {
 
         const location = document.createElement("div");
         location.textContent =
-            "Location: " + (detection.location_name || "Saved device location");
+            "Location: " + (detection.location_name || "Location not available");
 
         const coordinates = document.createElement("div");
         const hasCoordinates = detection.latitude !== null && detection.latitude !== undefined &&
@@ -780,7 +780,7 @@ function showPotholeDetection(data) {
 
     const location = document.createElement("div");
     location.textContent =
-        "Location: " + (data.location_name || "Saved device location");
+        "Location: " + (data.location_name || "Location not available");
 
     const distance = document.createElement("div");
     distance.textContent =
