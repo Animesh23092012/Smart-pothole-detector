@@ -321,7 +321,7 @@
                 {% for location in locations %}
                     <option value="{{ location.id }}"
                         {% if active_location_id|string == location.id|string %}selected{% endif %}>
-                        Location {{ location.location_number }}
+                        Saved Location #{{ location.id }}
                         {% if location.location_name %}
                             - {{ location.location_name }}
                         {% endif %}
@@ -353,8 +353,7 @@
 
         <p class="description">
             Click the map to select a location, or enter GPS
-            coordinates manually. All fields except a manually entered
-            location number are optional.
+            coordinates manually. Location details and sensor distance are optional.
         </p>
 
         <div id="locationMap"></div>
@@ -365,26 +364,6 @@
 
         <form action="/admin/locations/add" method="POST">
             <div class="form-grid">
-
-                <div class="field-full">
-                    <label for="location_number">
-                        Location Number
-                    </label>
-
-                    <input
-                        type="number"
-                        id="location_number"
-                        name="location_number"
-                        min="1"
-                        step="1"
-                        placeholder="Leave blank for automatic numbering"
-                    >
-
-                    <p class="map-help">
-                        Leave this blank to automatically use the smallest
-                        available number. You can also enter your own number.
-                    </p>
-                </div>
 
                 <div class="field-full">
                     <label for="location_name">Location Name</label>
@@ -460,7 +439,7 @@
 
                         <div class="location-details">
                             <h3>
-                                Location {{ location.location_number }}
+                                Saved Location #{{ location.id }}
                                 {% if location.location_name %}
                                     - {{ location.location_name }}
                                 {% endif %}
