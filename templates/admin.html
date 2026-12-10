@@ -321,7 +321,7 @@
                 {% for location in locations %}
                     <option value="{{ location.id }}"
                         {% if active_location_id|string == location.id|string %}selected{% endif %}>
-                        Saved Location #{{ location.id }}
+                        Saved Location #{{ loop.index }}
                         {% if location.location_name %}
                             - {{ location.location_name }}
                         {% endif %}
@@ -439,7 +439,7 @@
 
                         <div class="location-details">
                             <h3>
-                                Saved Location #{{ location.id }}
+                                Saved Location #{{ loop.index }}
                                 {% if location.location_name %}
                                     - {{ location.location_name }}
                                 {% endif %}
