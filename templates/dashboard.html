@@ -225,6 +225,12 @@ body{margin:0;background:var(--page);color:var(--text);font-family:Arial,sans-se
         </div>
         <span class="pd-source" id="detectionHistoryCount">0 RECORDS</span>
     </div>
+    <div class="pd-actions" style="margin: 0 0 14px">
+        <button class="pd-button danger" id="clearDetectionHistoryButton"
+                type="button" onclick="clearDetectionHistory()">
+            Clear Detection History
+        </button>
+    </div>
     <div id="detectionHistory">
         <div class="pd-history-item">No pothole detections recorded yet.</div>
     </div>
@@ -641,6 +647,57 @@ function renderDetectionHistory() {
         item.appendChild(button);
         container.appendChild(item);
     });
+}
+
+async function clearDetectionHistory() {
+    const confirmed = window.confirm(
+        "Are you sure you want to permanently delete all previous pothole detection records? Saved locations and sensor-reading history will remain."
+    );
+    if (!confirmed) return;
+
+    const button = document.getElementById("clearDetectionHistoryButton");
+    button.disabled = true;
+    button.textContent = "Clearing...";
+
+    try {
+        const response = await fetch("/admin/detections/clear", {
+            method: "POST",
+            headers: { "Accept": "application/json" },
+            cache: "no-store"
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+            alert("Please log in to the Admin Panel first. You will be taken to the admin login page.");
+            window.location.href = "/admin/login";
+            return;
+        }
+
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || "Could not clear detection history.");
+        }
+
+        detectionRecords = [];
+        detectionMarkers.clear();
+        if (detectionLayer) detectionLayer.clearLayers();
+        latestDetectionId = null;
+        renderDetectionHistory();
+
+        const count = document.getElementById("locationCount");
+        if (count) count.textContent = "0 DETECTIONS";
+
+        const selected = document.getElementById("selectedLocation");
+        if (selected) selected.textContent = "No detection selected";
+
+        alert(result.message || "Detection history cleared successfully.");
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Could not clear detection history.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Clear Detection History";
+    }
 }
 
 async function refreshDetections() {
