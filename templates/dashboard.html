@@ -723,7 +723,17 @@ async function refreshDetections() {
         }
 
         const data = await response.json();
-        detectionRecords = data.detections || [];
+        detectionRecords = Array.isArray(data.detections) ? data.detections : [];
+
+        // Remove map markers for detections that were deleted on the server
+        // (for example, from another browser or admin session).
+        const currentIds = new Set(detectionRecords.map(item => String(item.id)));
+        for (const [id, marker] of detectionMarkers.entries()) {
+            if (!currentIds.has(id)) {
+                if (detectionLayer) detectionLayer.removeLayer(marker);
+                detectionMarkers.delete(id);
+            }
+        }
 
         detectionRecords.forEach(addDetectionMarker);
         renderDetectionHistory();
@@ -731,9 +741,15 @@ async function refreshDetections() {
         document.getElementById("locationCount").textContent =
             detectionRecords.length + " DETECTIONS";
 
-        if (detectionRecords.length && !latestDetectionId) {
+        if (detectionRecords.length) {
             const latest = detectionRecords[detectionRecords.length - 1];
-            latestDetectionId = latest.id;
+            if (!latestDetectionId || !currentIds.has(String(latestDetectionId))) {
+                latestDetectionId = latest.id;
+            }
+        } else {
+            latestDetectionId = null;
+            const selected = document.getElementById("selectedLocation");
+            if (selected) selected.textContent = "No detection selected";
         }
 
     } catch (error) {
@@ -803,7 +819,7 @@ function showPotholeDetection(data) {
         }
     }
 
-    const number = data.detection_number || data.id;
+    const number = data.detection_number || data.id || data.detection_id;
 
     if (number) {
         const detectionNumber = document.createElement("div");
