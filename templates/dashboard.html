@@ -975,7 +975,21 @@ async function processSerialLine(line) {
             body: JSON.stringify({ distance: distance })
         });
 
-        const result = await response.json();
+        const responseText = await response.text();
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            const contentType = response.headers.get("content-type") || "";
+            if (response.redirected || !contentType.includes("application/json")) {
+                throw new Error(
+                    "The server returned a webpage instead of JSON (HTTP " +
+                    response.status + "). Please reload the dashboard and check the Render deployment."
+                );
+            }
+            throw new Error("The server response was not valid JSON (HTTP " + response.status + ").");
+        }
 
         if (!response.ok || !result.ok) {
             throw new Error(result.error || "The server could not accept this reading.");
