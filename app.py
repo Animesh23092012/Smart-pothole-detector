@@ -1,5 +1,6 @@
 
 import os
+import math
 import psycopg2
 from psycopg2.extras import DictCursor
 from datetime import datetime
@@ -26,6 +27,7 @@ app.config["SESSION_COOKIE_SECURE"] = (
 )
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+THRESHOLD_CM = 7.0
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is not configured. Set it in the environment before starting the app.")
 
@@ -678,197 +680,105 @@ def clear_manual_reading():
 
 @app.route("/api/device-reading", methods=["POST"])
 def receive_device_reading():
-
-    data = request.get_json(silent=True) or {}
-
-    try:
-        distance = float(data.get("distance"))
-
-    except (TypeError, ValueError):
-
-        return jsonify({
-            "ok": False,
-            "error": "A valid sensor distance is required."
-        }), 400
-
-    if not 0 < distance <= 400:
-
-        return jsonify({
-            "ok": False,
-            "error": "Distance must be between 0 and 400 cm."
-        }), 400
-
-    connection = get_db()
+    """Accept one Arduino distance reading and always return JSON."""
+    connection = None
 
     try:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({
+                "ok": False,
+                "error": "Request must contain JSON with a distance value."
+            }), 400
 
+        try:
+            distance = float(data.get("distance"))
+        except (TypeError, ValueError):
+            return jsonify({
+                "ok": False,
+                "error": "A valid sensor distance is required."
+            }), 400
+
+        if not math.isfinite(distance) or not 0 < distance <= 400:
+            return jsonify({
+                "ok": False,
+                "error": "Distance must be a finite number between 0 and 400 cm."
+            }), 400
+
+        connection = get_db()
         location = get_active_location(connection)
 
-        latitude = (
-            location["latitude"] if location else None
-        )
-
-        longitude = (
-            location["longitude"] if location else None
-        )
-
-        location_id = (
-            location["id"] if location else None
-        )
-
+        latitude = location["latitude"] if location else None
+        longitude = location["longitude"] if location else None
+        location_id = location["id"] if location else None
         location_name = (
-            (
-                location["location_name"]
-                or f"Device location {location_id}"
-            )
+            (location["location_name"] or f"Device location {location_id}")
             if location else None
         )
 
         is_pothole = distance > THRESHOLD_CM
-
-        status_value = (
-            "Possible pothole"
-            if is_pothole
-            else "Normal road"
-        )
-
-        recorded_at = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        status_value = "Possible pothole" if is_pothole else "Normal road"
+        recorded_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         connection.execute(
             """
             INSERT INTO current_reading
-            (
-                id, distance, status, source,
-                latitude, longitude,
-                location_name, updated_at
-            )
-            VALUES (
-                1, ?, ?, 'ARDUINO USB',
-                ?, ?, ?, ?
-            )
+            (id, distance, status, source, latitude, longitude, location_name, updated_at)
+            VALUES (1, ?, ?, 'ARDUINO USB', ?, ?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET
-                distance=EXCLUDED.distance, status=EXCLUDED.status,
-                source=EXCLUDED.source, latitude=EXCLUDED.latitude,
-                longitude=EXCLUDED.longitude, location_name=EXCLUDED.location_name,
+                distance=EXCLUDED.distance,
+                status=EXCLUDED.status,
+                source=EXCLUDED.source,
+                latitude=EXCLUDED.latitude,
+                longitude=EXCLUDED.longitude,
+                location_name=EXCLUDED.location_name,
                 updated_at=EXCLUDED.updated_at
             """,
-            (
-                distance,
-                status_value,
-                latitude,
-                longitude,
-                location_name,
-                recorded_at
-            )
+            (distance, status_value, latitude, longitude, location_name, recorded_at)
         )
 
         connection.execute(
             """
             INSERT INTO reading_history
-            (
-                distance, status, source,
-                latitude, longitude,
-                location_name, recorded_at
-            )
-            VALUES (
-                ?, ?, 'ARDUINO USB',
-                ?, ?, ?, ?
-            )
+            (distance, status, source, latitude, longitude, location_name, recorded_at)
+            VALUES (?, ?, 'ARDUINO USB', ?, ?, ?, ?)
             """,
-            (
-                distance,
-                status_value,
-                latitude,
-                longitude,
-                location_name,
-                recorded_at
-            )
+            (distance, status_value, latitude, longitude, location_name, recorded_at)
         )
 
         state = connection.execute(
-            """
-            SELECT pothole_active
-            FROM device_state
-            WHERE id = 1
-            """
+            "SELECT pothole_active FROM device_state WHERE id = 1"
         ).fetchone()
-
-        was_active = (
-            bool(state["pothole_active"])
-            if state else False
-        )
+        was_active = bool(state["pothole_active"]) if state else False
 
         detection_id = None
         new_detection = False
 
         if is_pothole and not was_active:
-
             cursor = connection.execute(
                 """
                 INSERT INTO pothole_detections
-                (
-                    location_id, location_name,
-                    latitude, longitude,
-                    distance, detected_at
-                )
+                (location_id, location_name, latitude, longitude, distance, detected_at)
                 VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """,
-                (
-                    location_id,
-                    location_name,
-                    latitude,
-                    longitude,
-                    distance,
-                    recorded_at
-                )
+                (location_id, location_name, latitude, longitude, distance, recorded_at)
             )
-
             detection_id = cursor.fetchone()["id"]
-
             new_detection = True
 
+        if is_pothole:
             connection.execute(
-                """
-                UPDATE device_state
-                SET pothole_active = 1
-                WHERE id = 1
-                """
+                "UPDATE device_state SET pothole_active = 1 WHERE id = 1"
             )
-
-        elif is_pothole:
-
-            connection.execute(
-                """
-                UPDATE device_state
-                SET pothole_active = 1
-                WHERE id = 1
-                """
-            )
-
-            latest = connection.execute(
-                """
-                SELECT id
-                FROM pothole_detections
-                ORDER BY id DESC
-                LIMIT 1
-                """
-            ).fetchone()
-
-            detection_id = (
-                latest["id"] if latest else None
-            )
-
+            if detection_id is None:
+                latest = connection.execute(
+                    "SELECT id FROM pothole_detections ORDER BY id DESC LIMIT 1"
+                ).fetchone()
+                detection_id = latest["id"] if latest else None
         else:
-
             connection.execute(
-                """
-                UPDATE device_state
-                SET pothole_active = 0
-                WHERE id = 1
-                """
+                "UPDATE device_state SET pothole_active = 0 WHERE id = 1"
             )
 
         connection.commit()
@@ -876,11 +786,7 @@ def receive_device_reading():
         return jsonify({
             "ok": True,
             "distance": distance,
-            "status": (
-                "Pothole detected"
-                if is_pothole
-                else "No pothole detected"
-            ),
+            "status": "Pothole detected" if is_pothole else "No pothole detected",
             "source": "ARDUINO USB",
             "location_name": location_name,
             "latitude": latitude,
@@ -891,22 +797,18 @@ def receive_device_reading():
             "location_configured": bool(location)
         })
 
-    except psycopg2.Error:
-
-        connection.rollback()
-
-        app.logger.exception(
-            "Could not save Arduino reading"
-        )
-
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Could not publish Arduino reading")
         return jsonify({
             "ok": False,
-            "error": "The server could not save this reading."
+            "error": "Server could not publish this reading. Check the Render application logs."
         }), 500
 
     finally:
-
-        connection.close()
+        if connection:
+            connection.close()
 
 
 # ==========================================================
