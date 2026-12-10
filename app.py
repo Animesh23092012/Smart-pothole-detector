@@ -857,6 +857,39 @@ def get_latest():
     })
 
 
+@app.route("/admin/detections/clear", methods=["POST"])
+def clear_detection_history():
+    """Delete only pothole detection events; keep readings and saved locations."""
+    if "admin_id" not in session:
+        return jsonify({
+            "ok": False,
+            "error": "Admin login is required to clear detection history."
+        }), 401
+
+    connection = None
+    try:
+        connection = get_db()
+        cursor = connection.execute("DELETE FROM pothole_detections")
+        deleted_count = cursor.rowcount
+        connection.commit()
+        return jsonify({
+            "ok": True,
+            "deleted": deleted_count,
+            "message": f"Detection history cleared. {deleted_count} record(s) deleted."
+        })
+    except Exception:
+        if connection:
+            connection.rollback()
+        app.logger.exception("Could not clear detection history")
+        return jsonify({
+            "ok": False,
+            "error": "Could not clear detection history. Please try again."
+        }), 500
+    finally:
+        if connection:
+            connection.close()
+
+
 @app.route("/api/detections")
 def get_detections():
 
